@@ -80,7 +80,7 @@ partial class Run
     }
     static void RunChecks(){
         BindFixtures();sub.Load();ScenarioReplay();
-        CampRegression();NightTests();TerrainTests();MenuWorkflow();
+        CampRegression();NightTests();TerrainTests();MenuWorkflow();NavigationTests();
         Reject("hors service",()=>s.IsEnlisted=false);
         Reject("autre commandant",()=>s.EnlistedHero.StringId="lord_1_14");
         Reject("autre dirigeant du groupe",()=>s.EnlistedParty.LeaderHero=Hero.MainHero);

@@ -159,6 +159,7 @@ namespace RoTCampPilot
         private bool scanned, known, forbidden, attempted, closed, notified, requested, notifiedHint;
         private float live;
         private Agent guest;
+        private CampNavigation navigation;
         private AiObserver.Evidence observation;
 
         internal CampVisit(bool viaF10, bool mapF10)
@@ -212,6 +213,8 @@ namespace RoTCampPilot
                     $"field={fieldAtEntry} siege={m.IsSiegeBattle} friendly={friendlyAtEntry} blocked={forbidden} mapF10={mapF10}");
             }
 
+            // A table invitation may arrive long after the first conversation.
+            navigation?.Observe(dt);
             if (observation != null && observation.Found && !notified)
             {
                 notified = true;
@@ -356,10 +359,11 @@ namespace RoTCampPilot
             }
             guest = aGuest;
             guest.SetWatchState(Agent.WatchState.Patrolling);
-            guest.SetLookAgent(p);
             Journal.Write("SPAWN_OK id=" + hero.StringId + " index=" + guest.Index + " invulnerable=" +
                 (guest.CurrentMortalityState == Agent.MortalityState.Invulnerable));
-            Journal.Message("Ver Gris est là. Essaie de lui parler normalement.");
+            navigation = CampNavigation.Prepare(guest);
+            Journal.Message(navigation != null ? "Ver Gris est là." :
+                "Ver Gris est là. Déplacements indisponibles, voir RoTCampPilot.log.");
         }
 
         private void Speak(Mission m)
@@ -384,6 +388,7 @@ namespace RoTCampPilot
             AiObserver.Stop(observation);
             if (scanned) Journal.Write($"FIN tentative={attempted} dialogue={observation?.Found == true}");
             if (attempted) SubModule.CheckReturn = true;
+            navigation = null;
             guest = null;
             observation = null;
         }

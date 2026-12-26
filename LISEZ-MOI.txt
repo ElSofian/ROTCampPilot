@@ -1,14 +1,15 @@
-RoT Camp Pilot 0.2.0 • Le soir avec Ver Gris
+RoT Camp Pilot 0.2.1 • Le soir avec Ver Gris
 Bannerlord 1.5.7.125802 · RoT 8.2 · AI Influence 8.1.0, API 9
 
 Premier essai
 1. Ferme Bannerlord et le lanceur. Garde une copie de ta sauvegarde et de
    Modules\AIInfluence\save_data. AI Influence peut écrire ses propres fichiers
    même si tu quittes ensuite la partie sans sauvegarder.
-2. Déplace l’ancien dossier RoTCampPilot hors de Modules. Extrais le nouveau
-   dossier dans Modules. Le bon chemin est Modules\RoTCampPilot\SubModule.xml.
-   Une seule version du pilote doit être active, sous ROT-Core et AIInfluence.
-   Garde l’ordre de tes autres mods. Ne remplace aucune DLL du jeu ou d’AI Influence.
+2. Si tu as Git pour Windows, garde Maj-RoTCampPilot.cmd sur le Bureau.
+   Lance-le depuis le Bureau pour installer ou mettre à jour le module.
+   Il archive l’ancienne installation manuelle dans RoTCampPilot-Archives.
+   Le bon chemin est Modules\RoTCampPilot\SubModule.xml. Active une seule
+   version du pilote après SandBox, ROT-Core et AIInfluence.
 3. Charge une copie de ta partie où tu sers Ver Gris. Tu peux rester dans
    l’armée. Laisse venir le soir sur terre, loin d’une ville, d’un siège
    et d’un combat. Le jeu doit considérer que la nuit a commencé.
@@ -20,7 +21,10 @@ Premier essai
    est reconnue grâce à la table et que tu es le seul humain, le pilote
    tente de faire apparaître Ver Gris près de toi. S’il manque toujours,
    vérifie que tu es bien seul au camp et fais Ctrl + F8 une fois.
-6. Tu peux lui parler normalement. Vérifie ton retour au service de Ver Gris
+6. Pour tester la navigation, laisse Ver Gris à quelques mètres, rends-toi
+   à la table et sélectionne-le. Observe s’il vient de lui-même. Tu peux
+   toujours lui parler directement. N’utilise pas Ctrl + F7 pour cet essai.
+7. Vérifie ton retour au service de Ver Gris
    après avoir quitté le camp et repris le temps. Pour ce premier essai,
    évite le combat, le duel, les transferts et les ordres dans le camp.
 
@@ -33,9 +37,8 @@ Une bataille préalable ne fait partie d’aucune condition du pilote.
 
 Le bouton ferme le menu d’attente de RoT et rend la main sur la carte en
 pause. Le déclenchement de la scène reste celui d’AI Influence avec F10.
-Ce chemin reproduit ce qui semble possible après ta bataille. Il reste à
-confirmer sur ta campagne. Tu peux aussi continuer à utiliser F10 depuis
-la carte libre quand il fonctionne déjà.
+L’accès du soir, l’apparition et le dialogue ont fonctionné en 0.2.0.
+Tu peux aussi utiliser F10 depuis la carte libre quand il fonctionne déjà.
 
 Le pilote ne quitte pas ton service et ne déplace personne entre les groupes.
 Ver Gris est un agent temporaire, désarmé et protégé. Le pilote ne convoque
@@ -45,14 +48,22 @@ quota. Le test du placement ne nécessite pas cette touche.
 
 Si ça bloque
 Dans l’Explorateur Windows, ouvre %TEMP%\RoTCampPilot.log.
-Le journal est cumulatif. Le dernier bloc commençant par « RoTCampPilot 0.2.0 »
+Le journal est cumulatif. Le dernier bloc commençant par « RoTCampPilot 0.2.1 »
 suffit. Les lignes SOIR suivent le menu et l’état de la carte. F10 carte
 signale la touche. SCENE et CAMP_TABLE renseignent sur la scène reconnue.
 SOL et POSITION détaillent l’emplacement. SPAWN_BEGIN marque l’appel au jeu.
-SPAWN_OK indique qu’un agent a été créé et vérifié. IDENTITE_OK confirme une
-réplique du héros détectée par AI Influence. RETOUR vérifie l’enrôlement.
+SPAWN_OK indique qu’un agent a été créé et vérifié.
+NAV_READY liste les composants ajoutés (added) ou réutilisés (existing).
+NAV_SOCIAL signale le groupe social actif. NAV_MOVED signale un déplacement
+d’au moins un mètre depuis l’apparition. Ces deux traces sont indépendantes.
+NAV_SKIP, NAV_LOST et ERROR NAV_ indiquent où la navigation a été interrompue.
+IDENTITE_OK signale une réplique du héros détectée par le pilote.
+RETOUR vérifie l’enrôlement.
 Le pilote ne copie pas tes dialogues. Un échec après SPAWN_BEGIN empêche
 une seconde création dans la même scène.
 
-Prototype vérifié hors jeu. Pour revenir en arrière, ferme le jeu, enlève
-le dossier RoTCampPilot puis remets la version précédente si tu le souhaites.
+La marche vers la table doit encore être validée en jeu. Pour revenir
+à l’ancienne installation manuelle, ferme Bannerlord et le lanceur.
+Déplace le dossier du pilote hors de Modules. Si une archive avant-git-*
+existe dans RoTCampPilot-Archives, recopie-la dans Modules sous le nom
+RoTCampPilot. Conserve une seule copie dans Modules.

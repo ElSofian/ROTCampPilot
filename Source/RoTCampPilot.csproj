@@ -13,5 +13,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="1.5.7.125802" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.SandBox" Version="1.5.7.125802" PrivateAssets="all" />
   </ItemGroup>
 </Project>

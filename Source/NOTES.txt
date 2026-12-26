@@ -1,11 +1,12 @@
-RoT Camp Pilot 0.2.0 • Notes techniques
+RoT Camp Pilot 0.2.1 • Notes techniques
 
 Compilation
 Bibliothèque RoTCampPilot, C# 9, .NET Framework 4.7.2, AnyCPU.
-Inclure les cinq .cs de Source et désactiver la génération des attributs
+Inclure les fichiers .cs de Source et désactiver la génération des attributs
 de version. Références Bannerlord 1.5.7.125802, préfixe TaleWorlds.
 Core, CampaignSystem, MountAndBlade, Library, InputSystem, Engine,
-ObjectSystem, DotNet, Localization et SaveSystem. Ne pas les redistribuer.
+ObjectSystem, DotNet, Localization et SaveSystem. La 0.2.1 utilise aussi
+SandBox.dll, fourni avec le jeu. Ne pas redistribuer ces références.
 Le pilote contrôle les identifiants de compilation de ROT et CampaignSystem
 dans Entry.cs. PublicApi.cs utilise le contrat public AIInfluence.Modding
 chargé par le jeu, version 9. Aucun patch Harmony et aucun appel privé
@@ -35,14 +36,26 @@ l’essai automatique après F10 dans une MapTalkMission amicale. Si cet objet
 ne figure pas dans MissionObjects, le raccourci de confirmation reste disponible.
 CampOrigin n’envoie pas de pertes, d’expérience ou de retraites aux effectifs.
 
-Validation hors jeu
-• Deux compilations identiques avec les références et le CampaignSystem fourni.
-• 167 contrôles sur des doublures de test. Scénarios tirés des deux journaux,
-  trois nuits sans bataille, passage à l’aube, changements de situation entre
-  le clic et l’action, scène amicale avec table, blocage des scènes hostiles,
-  des doublons et des positions dangereuses, retour au service simulé.
-• Comparaison sur sol plat simulé avec normale vide. Sur cinq orientations
-  la 0.1.1 a produit 25 rejets et la 0.2.0 a trouvé cinq emplacements.
-  Ce test illustre une cause possible. Il ne restitue pas le terrain réel.
-• Restent à valider en jeu l’accès F10 pendant le service, le terrain réel,
-  l’agent créé, la prise en charge du dialogue et la reprise de la campagne.
+Navigation du visiteur
+Le menu de la table pouvait proposer un héros que le système de conversation
+ne parvenait ensuite pas à piloter. Après validation de l’agent temporaire,
+CampNavigation vérifie CampaignAgentComponent, son AgentNavigator et le
+DailyBehaviorGroup. Chaque objet manquant est ajouté une fois. Le pilote
+ne remplace aucun navigateur existant et ne crée aucun groupe de combat.
+AI Influence conserve le contrôle du groupe social et de la destination.
+La direction initiale du visiteur est définie à l’apparition. Aucun regard
+permanent, suivi, ordre de marche ou appel de dialogue n’est imposé.
+
+Si la préparation échoue, l’agent protégé reste en scène pour le dialogue.
+Le pilote observe au plus deux fois par seconde l’activation du groupe social
+et le premier déplacement horizontal d’un mètre. Ces mesures s’arrêtent une
+fois les deux signes obtenus ou à la fin de la visite.
+
+Validation
+• L’entrée de nuit sans bataille, la détection de la table, l’apparition et
+  la reconnaissance du héros ont été observées en jeu avec la version 0.2.0.
+• Les contrôles hors jeu couvrent le menu nocturne, le terrain, les doublons,
+  la conservation des composants existants, les erreurs de navigation et
+  le suivi après un premier dialogue. Les déplacements des tests sont simulés.
+• À confirmer en jeu sur la 0.2.1, le déplacement réel sur invitation et
+  la reprise du service après la sortie du camp.

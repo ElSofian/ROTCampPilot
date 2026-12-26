@@ -62,7 +62,7 @@ namespace TaleWorlds.Core {
  public class WeaponComponentData {}
  public enum TroopTraitsMask { Empty }
  public enum MissionMode {StartUp,Conversation,Battle,Duel,Stealth,Barter,Deployment,Tournament,Replay,CutScene,Benchmark}
- public enum AgentControllerType { AI }
+ public enum AgentControllerType { AI, Player }
  public interface IBattleCombatant {}
  public interface IAgentOriginBase {
   BasicCharacterObject Troop{get;} Banner Banner{get;} int Seed{get;} int UniqueSeed{get;} uint FactionColor{get;}uint FactionColor2{get;}
@@ -127,7 +127,15 @@ namespace TaleWorlds.MountAndBlade {
  public static class GameNetwork{public static bool IsMultiplayer;}
  public class MissionState{ public static MissionState Current; public string MissionName; public Mission CurrentMission;}
  public class Team {public bool IsValid=true,IsPlayerEnemy;}
+ public class AgentComponent {}
  public class Agent {
+  public AgentControllerType Controller = AgentControllerType.Player;
+  public List<AgentComponent> Components = new List<AgentComponent>();
+  public T GetComponent<T>() where T:AgentComponent {
+    foreach(var c in Components) if(c is T match) return match;
+    return null;
+  }
+  public void AddComponent(AgentComponent component) => Components.Add(component);
   public BasicCharacterObject Character;public bool IsHuman=true,Active=true;
   public Vec3 Position,LookDirection=new Vec3(1,0,0);
   public Team Team;public IAgentOriginBase Origin;public int Index;
@@ -143,7 +151,7 @@ namespace TaleWorlds.MountAndBlade {
  public class AgentBuildData {
   public Agent A=new Agent();public bool noHorse,noWeapons;
   public AgentBuildData(BasicCharacterObject c){A.Character=c;}
-  public AgentBuildData Team(Team t){A.Team=t;return this;}public AgentBuildData Controller(AgentControllerType c)=>this;
+  public AgentBuildData Team(Team t){A.Team=t;return this;}public AgentBuildData Controller(AgentControllerType c){A.Controller=c;return this;}
   public AgentBuildData TroopOrigin(IAgentOriginBase origin){A.Origin=origin;return this;}
   public AgentBuildData ClothingColor1(uint x)=>this;public AgentBuildData ClothingColor2(uint x)=>this;
   public AgentBuildData NoHorses(bool b){noHorse=b;return this;}public AgentBuildData NoWeapons(bool b){noWeapons=b;return this;}
@@ -165,12 +173,13 @@ namespace TaleWorlds.MountAndBlade {
   public List<Agent> Agents=new List<Agent>();public List<Agent> AllAgents=>Agents;
   public MissionLogic Logic;
   public int Spawns;
+  public Action<Agent> DuringSpawn;
   public bool ThrowAfter;
   public T GetMissionBehavior<T>() where T:class=>Logic as T;
   public void AddMissionBehavior(MissionLogic b){b.Mission=this;Logic=b;}
   public bool IsPositionInsideBoundaries(Vec2 v)=>Scene.Boundary; public bool IsPositionOnAnyBlockerNavMeshFace(Vec3 v)=>false;
   public Agent SpawnAgent(AgentBuildData b){if(!b.noHorse|| !b.noWeapons) throw new Exception("bad equipment");Spawns++;Agents.Add(b.A);
-   if(ThrowAfter) throw new Exception("simulated failure after spawn");return b.A;}
+   if(ThrowAfter) throw new Exception("simulated failure after spawn");DuringSpawn?.Invoke(b.A);return b.A;}
  }
 }
 
