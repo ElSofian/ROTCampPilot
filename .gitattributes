@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.cs text eol=lf
+*.csproj text eol=lf
+*.cmd text eol=crlf
+*.txt text eol=crlf
+SubModule.xml -text
+*.dll binary
