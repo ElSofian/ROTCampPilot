@@ -1,0 +1,58 @@
+RoT Camp Pilot 0.2.0 • Le soir avec Ver Gris
+Bannerlord 1.5.7.125802 · RoT 8.2 · AI Influence 8.1.0, API 9
+
+Premier essai
+1. Ferme Bannerlord et le lanceur. Garde une copie de ta sauvegarde et de
+   Modules\AIInfluence\save_data. AI Influence peut écrire ses propres fichiers
+   même si tu quittes ensuite la partie sans sauvegarder.
+2. Déplace l’ancien dossier RoTCampPilot hors de Modules. Extrais le nouveau
+   dossier dans Modules. Le bon chemin est Modules\RoTCampPilot\SubModule.xml.
+   Une seule version du pilote doit être active, sous ROT-Core et AIInfluence.
+   Garde l’ordre de tes autres mods. Ne remplace aucune DLL du jeu ou d’AI Influence.
+3. Charge une copie de ta partie où tu sers Ver Gris. Tu peux rester dans
+   l’armée. Laisse venir le soir sur terre, loin d’une ville, d’un siège
+   et d’un combat. Le jeu doit considérer que la nuit a commencé.
+4. Dans le menu d’enrôlement de RoT, choisis « Entrer au camp (puis F10) ».
+   Une fois la carte en pause, appuie sur F10 et confirme le camp dès que
+   le jeu te le propose. Garde F10 comme touche du camp dans AI Influence.
+   Si tu changes d’avis, reprends simplement le temps sur la carte.
+5. Une fois que tu peux bouger, attends environ cinq secondes. Si la scène
+   est reconnue grâce à la table et que tu es le seul humain, le pilote
+   tente de faire apparaître Ver Gris près de toi. S’il manque toujours,
+   vérifie que tu es bien seul au camp et fais Ctrl + F8 une fois.
+6. Tu peux lui parler normalement. Vérifie ton retour au service de Ver Gris
+   après avoir quitté le camp et repris le temps. Pour ce premier essai,
+   évite le combat, le duel, les transferts et les ordres dans le camp.
+
+Fonctionnement
+Tu peux ignorer l’option chaque nuit. Le pilote laisse alors le temps
+s’écouler. Le choix du soir est disponible pendant la marche sur terre
+en service auprès de Ver Gris. Une blessure, la captivité, une rencontre,
+un dialogue, une traversée ou un combat peuvent empêcher son utilisation.
+Une bataille préalable ne fait partie d’aucune condition du pilote.
+
+Le bouton ferme le menu d’attente de RoT et rend la main sur la carte en
+pause. Le déclenchement de la scène reste celui d’AI Influence avec F10.
+Ce chemin reproduit ce qui semble possible après ta bataille. Il reste à
+confirmer sur ta campagne. Tu peux aussi continuer à utiliser F10 depuis
+la carte libre quand il fonctionne déjà.
+
+Le pilote ne quitte pas ton service et ne déplace personne entre les groupes.
+Ver Gris est un agent temporaire, désarmé et protégé. Le pilote ne convoque
+pas encore les soldats de sa troupe. Aucune demande automatique de dialogue.
+Ctrl + F7 reste facultatif et peut déclencher une réponse IA payée sur ton
+quota. Le test du placement ne nécessite pas cette touche.
+
+Si ça bloque
+Dans l’Explorateur Windows, ouvre %TEMP%\RoTCampPilot.log.
+Le journal est cumulatif. Le dernier bloc commençant par « RoTCampPilot 0.2.0 »
+suffit. Les lignes SOIR suivent le menu et l’état de la carte. F10 carte
+signale la touche. SCENE et CAMP_TABLE renseignent sur la scène reconnue.
+SOL et POSITION détaillent l’emplacement. SPAWN_BEGIN marque l’appel au jeu.
+SPAWN_OK indique qu’un agent a été créé et vérifié. IDENTITE_OK confirme une
+réplique du héros détectée par AI Influence. RETOUR vérifie l’enrôlement.
+Le pilote ne copie pas tes dialogues. Un échec après SPAWN_BEGIN empêche
+une seconde création dans la même scène.
+
+Prototype vérifié hors jeu. Pour revenir en arrière, ferme le jeu, enlève
+le dossier RoTCampPilot puis remets la version précédente si tu le souhaites.

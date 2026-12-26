@@ -1,0 +1,48 @@
+RoT Camp Pilot 0.2.0 • Notes techniques
+
+Compilation
+Bibliothèque RoTCampPilot, C# 9, .NET Framework 4.7.2, AnyCPU.
+Inclure les cinq .cs de Source et désactiver la génération des attributs
+de version. Références Bannerlord 1.5.7.125802, préfixe TaleWorlds.
+Core, CampaignSystem, MountAndBlade, Library, InputSystem, Engine,
+ObjectSystem, DotNet, Localization et SaveSystem. Ne pas les redistribuer.
+Le pilote contrôle les identifiants de compilation de ROT et CampaignSystem
+dans Entry.cs. PublicApi.cs utilise le contrat public AIInfluence.Modding
+chargé par le jeu, version 9. Aucun patch Harmony et aucun appel privé
+à AIInfluence.dll. Les sources et la DLL compilée du pilote sont incluses.
+
+Soir
+NightCamp s’enregistre après le lancement de la session sur enlistment_wait.
+L’option repose sur Campaign.IsNight. La disponibilité est relue au clic,
+puis au passage sur la carte. Le comportement ne synchronise aucune donnée
+avec la sauvegarde. EndWait et ExitToLast sont les appels de Bannerlord
+utilisés uniquement après sélection. RoT met à jour son menu pendant les
+ticks de campagne avec temps écoulé. La carte en pause fournit une occasion
+de demander le camp via le vrai F10. Aucune entrée clavier simulée.
+L’API 9 documentée ne propose pas de commande pour ouvrir le camp.
+L’état exact du menu lors de tes anciens F10 reste inconnu.
+
+Placement
+Le journal 0.1.1 montre cinq contrôles d’enrôlement et d’API réussis,
+puis cinq directions rejetées à chaque fois. L’ancien message regroupait
+plusieurs causes sans conserver la pente ou la hauteur mesurée.
+CampVisit.cs reconstruit désormais le chemin avec WorldPosition, le maillage
+de navigation et une mesure de hauteur du sol sans exiger une normale.
+Le pilote vérifie la continuité, les écarts de niveau, l’espace libre et les
+obstacles. Neuf directions, avec des emplacements vers 2,4 et 3,6 mètres.
+Une table AIInfluenceCampTable active est un indice supplémentaire pour
+l’essai automatique après F10 dans une MapTalkMission amicale. Si cet objet
+ne figure pas dans MissionObjects, le raccourci de confirmation reste disponible.
+CampOrigin n’envoie pas de pertes, d’expérience ou de retraites aux effectifs.
+
+Validation hors jeu
+• Deux compilations identiques avec les références et le CampaignSystem fourni.
+• 167 contrôles sur des doublures de test. Scénarios tirés des deux journaux,
+  trois nuits sans bataille, passage à l’aube, changements de situation entre
+  le clic et l’action, scène amicale avec table, blocage des scènes hostiles,
+  des doublons et des positions dangereuses, retour au service simulé.
+• Comparaison sur sol plat simulé avec normale vide. Sur cinq orientations
+  la 0.1.1 a produit 25 rejets et la 0.2.0 a trouvé cinq emplacements.
+  Ce test illustre une cause possible. Il ne restitue pas le terrain réel.
+• Restent à valider en jeu l’accès F10 pendant le service, le terrain réel,
+  l’agent créé, la prise en charge du dialogue et la reprise de la campagne.

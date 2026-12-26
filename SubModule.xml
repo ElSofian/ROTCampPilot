@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Module>
+  <Name value="RoT Camp Pilot (Ver Gris)" />
+  <Id value="RoTCampPilot" />
+  <Version value="v0.2.0" />
+  <ModuleCategory value="Singleplayer" />
+  <ModuleType value="Community" />
+  <DependedModules>
+    <DependedModule Id="Native" />
+    <DependedModule Id="ROT-Core" />
+    <DependedModule Id="AIInfluence" />
+  </DependedModules>
+  <SubModules>
+    <SubModule>
+      <Name value="RoT Camp Pilot" />
+      <DLLName value="RoTCampPilot.dll" />
+      <SubModuleClassType value="RoTCampPilot.SubModule" />
+      <Tags>
+        <Tag key="DedicatedServerType" value="none" />
+        <Tag key="IsNoRenderModeElement" value="false" />
+      </Tags>
+    </SubModule>
+  </SubModules>
+  <Xmls />
+</Module>
