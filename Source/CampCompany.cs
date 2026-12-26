@@ -45,11 +45,8 @@ namespace RoTCampPilot
                 a.CurrentMortalityState != Agent.MortalityState.Invulnerable)
                 throw new InvalidOperationException("Agent non conforme, quitte le camp sans sauvegarder");
             a.SetWatchState(Agent.WatchState.Patrolling);
-            if (!troop.IsHero)
-            {
-                try { a.SetAgentIdleAnimationStatus(true); }
-                catch (Exception ex) { Journal.Error("CAMP_idle",ex); }
-            }
+            try { a.SetAgentIdleAnimationStatus(true); }
+            catch (Exception ex) { Journal.Error("CAMP_idle",ex); }
             Journal.Write($"SPAWN_OK id={troop.HeroObject?.StringId ?? troop.StringId} index={a.Index} invulnerable=True");
             return new CampGuest(a, troop, location, direction);
         }
@@ -71,7 +68,7 @@ namespace RoTCampPilot
         private bool posted, stopped;
         private float untilStep, clock;
 
-        internal CampCompany(Mission mission, MobileParty host, MissionObject marker)
+        internal CampCompany(Mission mission, MobileParty host, MissionObject marker, CampGuest leader)
         {
             this.mission = mission;
             this.host = host;
@@ -79,7 +76,7 @@ namespace RoTCampPilot
             colors = new CampOrigin(host.LeaderHero.CharacterObject);
             roster = CampRoster.Select(mission, host, day);
             layout = new CampLayout(mission, marker, day);
-            life = new CampLife(mission, layout, guests, day);
+            life = new CampLife(mission, layout, guests, day, leader);
             Journal.Write("CAMP_PLAN places=" + roster.Count);
         }
 
@@ -131,7 +128,13 @@ namespace RoTCampPilot
                     return;
                 }
                 // The native menu may close one frame after its affirmative callback.
-                if (InformationManager.IsAnyInquiryActive()) return;
+                if (InformationManager.IsAnyInquiryActive())
+                {
+                    // This can be the native officers' table. Release our order
+                    // now, before AI Influence assigns a destination on confirm.
+                    life.YieldCommander();
+                    return;
+                }
                 if (Campaign.Current.ConversationManager?.IsConversationInProgress == true)
                 {
                     life.Pause();
@@ -158,8 +161,8 @@ namespace RoTCampPilot
                         Journal.Message(heroes == 1 ? "Un autre héros de la troupe est arrivé." :
                             "Deux autres héros de la troupe sont arrivés.");
                 }
-                if (soldiers > 0) life.Step(menu, clock);
-                else if (menu) Journal.Message("Aucun soldat disponible. Pour réunir les héros, utilise la table.");
+                if (soldiers==0 && menu) Journal.Message("Aucun soldat disponible. Pour réunir les héros, utilise la table.");
+                life.Step(menu && soldiers>0,clock);
             }
             catch (Exception ex)
             {
@@ -168,6 +171,8 @@ namespace RoTCampPilot
                 Journal.Message("Installation du groupe interrompue. Consulte RoTCampPilot.log.");
             }
         }
+
+        internal void YieldCommander() => life.YieldCommander();
 
         internal void Stop(string reason)
         {

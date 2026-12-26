@@ -75,7 +75,7 @@ namespace RoTCampPilot
         }
 
         // Never displace an existing social interaction or an order. Only
-        // regulars that we spawned use these methods, never a campaign hero.
+        // agents created by the pilot may receive a local destination.
         private string Reason(out AgentNavigator ready)
         {
             ready = null;
@@ -120,23 +120,38 @@ namespace RoTCampPilot
             Agent.AIScriptedFrameFlags.DoNotRun | Agent.AIScriptedFrameFlags.NoAttack |
             Agent.AIScriptedFrameFlags.ConsiderRotation;
 
+        // A table invitation can take over during a walk and even on the
+        // frame of arrival. Forget our route without cancelling the new one.
+        internal bool Superseded(Vec3 goal)
+        {
+            var nav=issuedBy;
+            if (nav==null || !guest.IsActive() || guest.Controller!=AgentControllerType.AI ||
+                guest.IsUsingGameObject || guest.IsPaused || guest.IsSitting() ||
+                guest.IsAlarmed() || guest.IsRetreating() || guest.Formation!=null ||
+                guest.GetComponent<CampaignAgentComponent>()?.AgentNavigator!=nav ||
+                nav.TargetUsableMachine!=null || nav.TargetEntity!=null ||
+                nav.GetActiveBehavior()!=null ||
+                (nav.GetActiveBehaviorGroup()!=null && !(nav.GetActiveBehaviorGroup() is DailyBehaviorGroup)) ||
+                (guest.GetScriptedFlags() & ~WalkFlags)!=0) return true;
+            var target=nav.TargetPosition;
+            if (!target.IsValid) return false;
+            var p=target.AsVec2;
+            if (!p.IsValid || (Math.Abs(p.x)<.01f && Math.Abs(p.y)<.01f)) return false;
+            float x=p.x-goal.x,y=p.y-goal.y;
+            return x*x+y*y>.04f;
+        }
+
+        internal void ForgetWalk() => issuedBy=null;
+
         // A position reached in the scene does not guarantee that the
         // navigator released its target. Never clear a replacement order.
         internal void FinishWalk(Vec3 goal)
         {
             var nav=issuedBy;
-            issuedBy=null;
             if (nav==null) return;
             try
             {
-                if (!guest.IsActive() || guest.Controller!=AgentControllerType.AI ||
-                    guest.IsUsingGameObject || guest.IsPaused || guest.IsSitting() ||
-                    guest.IsAlarmed() || guest.IsRetreating() || guest.Formation!=null ||
-                    guest.GetComponent<CampaignAgentComponent>()?.AgentNavigator!=nav ||
-                    nav.TargetUsableMachine!=null || nav.TargetEntity!=null ||
-                    nav.GetActiveBehavior()!=null ||
-                    (nav.GetActiveBehaviorGroup()!=null && !(nav.GetActiveBehaviorGroup() is DailyBehaviorGroup)) ||
-                    (guest.GetScriptedFlags() & ~WalkFlags)!=0) return;
+                if (Superseded(goal)) return;
                 var target=nav.TargetPosition;
                 if (!target.IsValid) return;
                 var p=target.AsVec2;
@@ -145,6 +160,7 @@ namespace RoTCampPilot
                 nav.ClearTarget();
             }
             catch(Exception e) { Journal.Error("NAV_finish",e); }
+            finally { issuedBy=null; }
         }
 
         internal bool Walk(Mission mission, Vec3 point, Vec2 face)

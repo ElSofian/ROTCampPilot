@@ -1,16 +1,20 @@
 # RoTCampPilot
 
-Un soir sur la route, pendant le service de Ver Gris, le menu d’enrôlement de Realm of Thrones propose de visiter le camp d’AI Influence. Tu peux aussi laisser passer la nuit. Le pilote ne déclenche aucun dialogue automatiquement.
+Un soir sur la route, pendant le service de Ver Gris, le menu d’enrôlement de Realm of Thrones propose de visiter le camp d’AI Influence. Tu peux aussi laisser passer la nuit. Par défaut, le pilote ne demande aucune génération à AI Influence.
 
-**Version 0.3.2** · Bannerlord 1.5.7.125802 · Realm of Thrones 8.2 · AI Influence 8.1.0 (API 9) · Windows
+**Version 0.3.3** · Bannerlord 1.5.7.125802 · Realm of Thrones 8.2 · AI Influence 8.1.0 (API 9) · Windows
 
 ## Une soirée avec la troupe
 
-Ver Gris peut être accompagné de huit soldats et deux héros supplémentaires de son groupe, selon le terrain et les effectifs disponibles. Les blessés et les captifs restent à l’écart. Les soldats ordinaires gardent leur type de troupe et n’ont pas encore d’identité persistante entre deux visites.
+Ver Gris peut être accompagné de huit soldats et deux héros supplémentaires de son groupe, selon le terrain et les effectifs disponibles. Les blessés et les captifs restent à l’écart. Les soldats portent encore le nom de leur type de troupe.
 
-**À l’arrivée**, les soldats se répartissent par petits groupes. Ceux qui sont libres peuvent se regarder, changer de posture et rendre visite à des camarades. Deux visites peuvent se chevaucher. Ils laissent la table aux officiers et essaient d’utiliser les bancs du camp F10 quand le jeu les signale comme disponibles. Le pilote ne déplace jamais un soldat instantanément pour le faire asseoir.
+**Ver Gris fait sa ronde.** Lorsque le pilote l’a fait apparaître, il peut aller voir ses hommes ou inspecter le camp. Il reste disponible pour la table. Un héros déjà présent à l’arrivée reste entièrement sous le contrôle du jeu.
 
-**À portée de voix**, jusqu’à trois courts échanges en français peuvent apparaître dans les messages du jeu pendant une visite. Ces répliques sont écrites à l’avance, sans voix, sans requête IA et sans ajout à l’historique des personnages. Éloigne-toi et tu manqueras la suite.
+**La troupe se répartit.** Jusqu’à quatre soldats utilisent les bancs. Un camarade isolé peut faire un tour de garde ou s’arrêter près d’une monture libre, d’un feu, de la marmite, d’une tente ou d’une charrette. Le pilote cherche ces emplacements dans le décor existant. Une tente fermée peut rester inaccessible. Auprès d’une bête, le soldat la regarde sans la déplacer. Les gestes utilisent les postures du jeu. Il n’y a pas encore d’animation dédiée au pansage ou aux mains au-dessus du feu.
+
+**À portée de voix**, on peut lire deux ou trois répliques dans les messages du jeu. Les hommes debout doivent se faire face. Les hommes assis gardent la position du banc. Les échanges peuvent continuer au-delà des premières minutes, avec des silences. Ver Gris peut reparler à un homme d’une occupation observée au cours de cette halte. Si tu t’éloignes, tu peux manquer la suite.
+
+Ces textes français sont écrits à l’avance et chaque échange ne sert qu’une fois par visite. Ils ne consomment pas de quota, n’ont pas de voix et ne sont pas ajoutés à la mémoire d’AI Influence. Les soldats n’ont pas encore d’identité persistante entre deux visites.
 
 | Envie | Action |
 | --- | --- |
@@ -21,9 +25,9 @@ Ver Gris peut être accompagné de huit soldats et deux héros supplémentaires 
 | Entendre une discussion générée à ta demande | **Ctrl + F8 → Discussion entre deux soldats (quota IA)**, près de deux soldats libres. |
 | Laisser les soldats lancer une discussion IA | **Ctrl + F8 → Discussions spontanées à chaque halte (quota IA)**. Le pilote cherche deux soldats disponibles et proches de toi à chaque visite, y compris celle en cours. Tu peux couper cette option au même endroit. |
 
-Les réglages du menu valent pour la session de campagne en cours. Au chargement suivant, les bribes sont actives et les discussions IA spontanées sont désactivées. Les modes manuel et automatique se partagent **une seule invitation IA par visite**, même en cas de refus. Une invitation acceptée peut produire plusieurs répliques et consommer du quota. Le mode automatique remplace les bribes locales. Si l’API refuse l’invitation, les bribes peuvent reprendre. AI Influence conserve ses propres initiatives.
+Les réglages du menu valent pour la session de campagne en cours. Au chargement suivant, les bribes sont actives et les discussions IA spontanées sont désactivées. Les modes manuel et automatique se partagent **une seule invitation IA par visite**, même en cas de refus. Une invitation acceptée peut produire plusieurs répliques et consommer du quota. La demande met les bribes locales en pause. D’autres personnes peuvent ensuite reprendre leurs conversations. Chaque réplique détectée par l’API donne de nouveau la priorité au dialogue. AI Influence conserve ses propres initiatives.
 
-**Validation** · L’entrée de nuit, l’arrivée de huit soldats et la venue de Ver Gris à la table ont été observées en 0.3.1. La version 0.3.2 a été compilée et testée hors jeu. L’assise sur les bancs générés, les postures et le rendu des échanges restent à vérifier dans Bannerlord.
+**Validation** · L’entrée de nuit, la table et la présence de huit soldats ont été observées en jeu en 0.3.1. Les quatre places effectivement occupées sur les bancs ont été observées en 0.3.2. Les rondes, les rotations et la reconnaissance des objets de la 0.3.3 ont été testées sur des scènes simulées. Leur rendu et la priorité de la table pendant une ronde restent à vérifier dans Bannerlord.
 
 ## Installer ou mettre à jour
 

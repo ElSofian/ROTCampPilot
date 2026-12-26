@@ -15,6 +15,7 @@ namespace RoTCampPilot
         private readonly bool hasTablePosition;
         private readonly float mirror;
         private readonly List<Vec3> benches = new List<Vec3>();
+        private readonly List<Vec3> outposts = new List<Vec3>();
         private readonly int variation;
         private static readonly float[] Bearings = { -1.48f, 1.48f, -.72f, .72f, 0f };
 
@@ -46,17 +47,26 @@ namespace RoTCampPilot
             Journal.Write("CAMP_LAYOUT anchor=" + (hasTablePosition ? "table" : "entry"));
         }
 
-        private static Vec2 Rotate(Vec2 dir, float angle)
+        internal static Vec2 Rotate(Vec2 dir, float angle)
         {
             float c = (float)Math.Cos(angle), s = (float)Math.Sin(angle);
             return new Vec2(dir.x*c-dir.y*s, dir.x*s+dir.y*c);
         }
         internal static Vec2 Toward(Vec3 a, Vec3 b) => new Vec2(b.x-a.x,b.y-a.y).Normalized();
-        private static Vec3 Offset(Vec3 p, Vec2 dir, float along, float side = 0f) =>
+        internal static Vec3 Offset(Vec3 p, Vec2 dir, float along, float side = 0f) =>
             new Vec3(p.x+dir.x*along-dir.y*side, p.y+dir.y*along+dir.x*side, p.z);
 
-        internal bool Inside(Vec3 p) => Safety.Good(p) && (Safety.Planar2(entry,p) <= 14*14 ||
-            (hasTablePosition && Safety.Planar2(table,p) <= 11*11) || NearBench(p,4f));
+        internal Vec3 Entry => entry;
+        internal bool Inside(Vec3 p)
+        {
+            if (!Safety.Good(p)) return false;
+            if (Safety.Planar2(entry,p)<=14*14 || (hasTablePosition && Safety.Planar2(table,p)<=11*11)
+                || NearBench(p,4f)) return true;
+            foreach (var target in outposts)
+                if (Safety.Planar2(target,p)<4.5f*4.5f && Math.Abs(target.z-p.z)<4f) return true;
+            return false;
+        }
+        internal void MarkOutpost(Vec3 p) => outposts.Add(p);
 
         internal bool BenchArea(Vec3 p) => Safety.Good(p) && Math.Abs(p.z-entry.z)<5f &&
             Safety.Planar2(entry,p)<22f*22f && (!hasTablePosition || Safety.Planar2(table,p)>3.6f*3.6f);
@@ -75,7 +85,7 @@ namespace RoTCampPilot
 
         // Only accept a short continuous walk over one navigation island, with
         // physical clearance. The straight approach is deliberately conservative.
-        private bool TryPoint(Vec3 from, Vec3 seed, Agent walker, out Vec3 point)
+        internal bool TryPoint(Vec3 from, Vec3 seed, Agent walker, out Vec3 point)
         {
             point = default;
             if (!Safety.Good(from) || !Inside(seed) || NearBench(seed,2.1f)) return false;
@@ -181,8 +191,8 @@ namespace RoTCampPilot
         {
             if (TryPoint(agent.Position,home,agent,out goal)) return true;
             // A companion may have taken the original place since departure.
-            for (int i=0;i<4;i++)
-                if (TryPoint(agent.Position,Offset(home,Rotate(forward,i*1.57f),1.85f),
+            for (int i=0;i<9;i++)
+                if (TryPoint(agent.Position,Offset(home,Rotate(forward,i*2.39996f),i<4?1.85f:3.1f),
                     agent,out goal)) return true;
             return false;
         }

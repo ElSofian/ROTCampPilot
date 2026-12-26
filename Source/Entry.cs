@@ -9,8 +9,8 @@ using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
-[assembly: AssemblyVersion("0.3.2.0")]
-[assembly: AssemblyFileVersion("0.3.2.0")]
+[assembly: AssemblyVersion("0.3.3.0")]
+[assembly: AssemblyFileVersion("0.3.3.0")]
 
 namespace RoTCampPilot
 {
@@ -140,7 +140,7 @@ namespace RoTCampPilot
         protected override void OnSubModuleLoad()
         {
             base.OnSubModuleLoad();
-            Journal.Write("---- RoTCampPilot 0.3.2 | Bannerlord 1.5.7 | API 9 ----");
+            Journal.Write("---- RoTCampPilot 0.3.3 | Bannerlord 1.5.7 | API 9 ----");
         }
 
         protected override void OnApplicationTick(float dt)

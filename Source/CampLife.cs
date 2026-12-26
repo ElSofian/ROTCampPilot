@@ -9,10 +9,10 @@ namespace RoTCampPilot
 {
     // Separate visits, usable seats, and short exchanges. No campaign order for a scene
     // walk, and never steer a visitor back after someone else has taken over.
-    internal sealed class CampLife
+    internal sealed partial class CampLife
     {
         private enum Choice { None, Gather, Dismiss, Talk, Automatic, Local }
-        private enum Trip { Visit, Gather, Home }
+        private enum Trip { Visit, Gather, Home, Inspect, Errand, Round }
         private sealed class Walk
         {
             internal CampGuest Who;
@@ -38,11 +38,11 @@ namespace RoTCampPilot
             internal CampGuest Guest, Host;
             internal Vec3 Goal;
             internal float LeaveAt=float.PositiveInfinity;
-            internal float Duration;
+            internal float Duration, Settled;
             internal int Delays;
         }
         private readonly List<Visit> visits=new List<Visit>();
-        private readonly HashSet<CampGuest> stalled=new HashSet<CampGuest>();
+        private readonly Dictionary<CampGuest,float> stalled=new Dictionary<CampGuest,float>();
         private readonly CampSeats benches;
         private readonly CampSocial social;
         private int lineCount;
@@ -50,6 +50,8 @@ namespace RoTCampPilot
         internal static void ResetAmbience() { automatic=false; CampSocial.Local=true; }
         internal void Pause()
         {
+            YieldCommander();
+            DropStops();
             social.Pause();
             quietUntil=clock+6f;
         }
@@ -64,14 +66,16 @@ namespace RoTCampPilot
             "Pass a quiet moment with a fellow soldier guessing what each of you would do with a month off."
         };
 
-        internal CampLife(Mission mission, CampLayout layout, List<CampGuest> guests, int day)
+        internal CampLife(Mission mission, CampLayout layout, List<CampGuest> guests, int day, CampGuest leader)
         {
             this.mission = mission;
             this.layout = layout;
             this.guests = guests;
             this.day = day;
             cursor = day;
-            social = new CampSocial(mission,day);
+            commander=leader;
+            grounds=new CampGrounds(mission,layout,day);
+            social = new CampSocial(mission,day,grounds);
             benches = new CampSeats(mission,layout);
             lineCount = AiObserver.SceneLines;
         }
@@ -82,17 +86,22 @@ namespace RoTCampPilot
             closed = true;
             pending = Choice.None;
             menuId++;
+            if (mission==Mission.Current && !mission.IsFinalized)
+            {
+                DropStops();
+                social.Pause();
+                foreach (var w in walks) w.Who.Navigation.FinishWalk(w.Goal);
+            }
             walks.Clear();
             invited.Clear();
             speakers.Clear();
             visits.Clear();
-            if (mission==Mission.Current && !mission.IsFinalized) social.Pause();
         }
 
         private bool Present(CampGuest person)
         {
             Agent a = person.Agent;
-            if (person.Character.IsHero || person.Character.HeroObject != null ||
+            if ((person!=commander && (person.Character.IsHero || person.Character.HeroObject != null)) ||
                 a == null || !a.IsActive() || a.Character != person.Character ||
                 a.Team == null || !a.Team.IsValid || a.Team.IsPlayerEnemy) return false;
             foreach (var active in mission.Agents)
@@ -113,12 +122,13 @@ namespace RoTCampPilot
         private bool Free(CampGuest person) => Busy(person) == null;
 
         private bool FreeForRoutine(CampGuest g) =>
-            !invited.Contains(g) && !OnVisit(g) && !social.Speaking(g) && !stalled.Contains(g) && Free(g) &&
+            !invited.Contains(g) && !OnVisit(g) && !OnDuty(g) && !social.Speaking(g) &&
+            (!stalled.TryGetValue(g,out float until) || until<=clock) && Free(g) &&
             (social.Includes(g) || g.Agent.GetLookAgent()==null);
 
         private bool AvailableForPair(CampGuest g)
         {
-            if (g.Character.IsHero || invited.Contains(g) || speakers.Contains(g) ||
+            if ((g.Character.IsHero && g!=commander) || invited.Contains(g) || speakers.Contains(g) || OnDuty(g) ||
                 !Present(g) || !layout.Inside(g.Agent.Position)) return false;
             var a=g.Agent;
             if (a.IsPaused || a.IsAlarmed() || a.IsRetreating() || a.Formation!=null ||
@@ -132,6 +142,7 @@ namespace RoTCampPilot
         private void Report()
         {
             var states = new List<string>();
+            if (commander!=null) states.Add("leader="+(Busy(commander)??"free"));
             foreach (var g in guests)
                 if (!g.Character.IsHero) states.Add(g.Agent.Index + "=" + (Busy(g) ?? "free"));
             Journal.Write("CAMP_STATUS " + string.Join(" ", states));
@@ -156,25 +167,37 @@ namespace RoTCampPilot
                 Walk w = walks[i];
                 bool present = Present(w.Who);
                 bool arrived = present && w.Who.Agent.Position.DistanceSquared(w.Goal) < .36f;
-                if (!arrived && present && clock < w.Deadline) continue;
+                bool taken=present && w.Who.Navigation.Superseded(w.Goal);
+                if (!taken && !arrived && present && clock < w.Deadline) continue;
                 walks.RemoveAt(i);
-                if (present) w.Who.Navigation.FinishWalk(w.Goal);
-                Journal.Write($"WALK_END kind={w.Kind} index={w.Who.Agent.Index} reached={arrived} state={Busy(w.Who)??"free"}");
-                if (!arrived)
+                if (present && !taken) w.Who.Navigation.FinishWalk(w.Goal);
+                else w.Who.Navigation.ForgetWalk();
+                Journal.Write($"WALK_END kind={w.Kind} index={w.Who.Agent.Index} reached={arrived} takeover={taken} state={Busy(w.Who)??"free"}");
+                if (!arrived || taken)
                 {
                     if (w.Kind == Trip.Gather) invited.Remove(w.Who);
                     visits.RemoveAll(v=>v.Guest==w.Who);
-                    stalled.Add(w.Who);
+                    StopDuty(w.Who);
+                    // A blocked crossing should not retire someone for the night.
+                    stalled[w.Who]=clock+(taken ? 16f : stalled.ContainsKey(w.Who) ? 240f : 100f);
                     continue;
                 }
-                if (w.Kind==Trip.Visit)
+                if (w.Kind==Trip.Visit || w.Kind==Trip.Inspect)
                 {
                     var v=visits.Find(x=>x.Guest==w.Who);
-                    if (v!=null) v.LeaveAt=clock+v.Duration;
-                    social.Arrived(w.Who);
+                    if (v!=null)
+                    {
+                        v.LeaveAt=clock+v.Duration;
+                        v.Settled=clock+2.5f;
+                        social.Arrived(w.Who,v.Host,clock);
+                    }
                 }
                 else if (w.Kind==Trip.Home)
+                {
                     restUntil[w.Who]=clock+25f+(w.Who.Agent.Index*7+departures)%18;
+                    social.Arrived(w.Who,null,clock);
+                }
+                else if (w.Kind==Trip.Errand || w.Kind==Trip.Round) ArriveDuty(w.Who);
             }
         }
 
@@ -199,6 +222,17 @@ namespace RoTCampPilot
             for(int i=visits.Count-1;i>=0;i--)
             {
                 var visit=visits[i];
+                if (visit.Guest==commander)
+                {
+                    if (clock>=visit.LeaveAt || !Present(visit.Host) ||
+                        (visit.LeaveAt!=float.PositiveInfinity && clock>visit.Settled &&
+                            (!AvailableForPair(commander) || !AvailableForPair(visit.Host))))
+                    {
+                        social.Release(commander);
+                        visits.RemoveAt(i);
+                    }
+                    continue;
+                }
                 if (clock<visit.LeaveAt) continue;
                 var g=visit.Guest;
                 string reason=Busy(g);
@@ -221,8 +255,9 @@ namespace RoTCampPilot
         private void Rest()
         {
             Vec3 player=mission.MainAgent.Position;
-            if (invited.Count!=0 || !layout.Inside(player)) return;
             ReturnVisits(player);
+            Rounds(player);
+            if (invited.Count!=0 || !layout.Inside(player)) return;
             if (clock<nextVisit || visits.Count>=2 || walks.Count>=2) return;
             if (nextVisit==7f) Report();
             nextVisit=clock+6f;
@@ -232,12 +267,12 @@ namespace RoTCampPilot
             for (int i=0;i<guests.Count;i++)
             {
                 var a=guests[cursor++ % guests.Count];
-                if (!FreeForRoutine(a) || Safety.Planar2(a.Agent.Position,player)<9f ||
+                if (!FreeForRoutine(a) || !AvailableForPair(a) || Safety.Planar2(a.Agent.Position,player)<9f ||
                     (restUntil.TryGetValue(a,out float until) && until>clock)) continue;
                 for (int j=0;j<guests.Count;j++)
                 {
                     var b=guests[(cursor+departures+j)%guests.Count];
-                    if (a==b || !FreeForRoutine(b)) continue;
+                    if (a==b || !FreeForRoutine(b) || !AvailableForPair(b)) continue;
                     Vec3 near=b.Agent.Position;
                     float dist=Safety.Planar2(a.Agent.Position,near);
                     if (dist<16f || dist>144f || Safety.Planar2(near,player)<9f) continue;
@@ -247,6 +282,7 @@ namespace RoTCampPilot
                         Safety.Planar2(p,player)<6.25f || Safety.Planar2(p,a.Agent.Position)<4f ||
                         !Start(a,Trip.Visit,p,CampLayout.Toward(p,near))) continue;
                     departures++;
+                    social.Release(b);
                     int variation=day + a.Agent.Index*7 + b.Agent.Index*3 + departures*13;
                     float duration=departures==1 ? 16f : 20f+variation%25;
                     visits.Add(new Visit { Guest=a, Host=b, Goal=p, Duration=duration });
@@ -258,7 +294,7 @@ namespace RoTCampPilot
 
         private List<CampGuest> Near()
         {
-            var people = guests.FindAll(Free);
+            var people = guests.FindAll(g=>!OnDuty(g) && Free(g));
             var p = mission.MainAgent.Position;
             people.Sort((a,b) => Safety.Planar2(a.Agent.Position,p).CompareTo(Safety.Planar2(b.Agent.Position,p)));
             return people;
@@ -326,6 +362,7 @@ namespace RoTCampPilot
                 {
                     bool ok = AiObserver.StartTalk(a.Agent.Index,b.Agent.Index,Topics[day%Topics.Length]);
                     if (!ok) speakers.Clear();
+                    else quietUntil=clock+15f;
                     Journal.Write($"CAMP_TALK auto={ambient} a={a.Agent.Index} b={b.Agent.Index} accepted={ok}");
                     if (!ambient) Journal.Message(ok ? "Conversation proposée à deux soldats proches." :
                         "AI Influence a refusé la conversation. Tu peux toujours leur parler.");
@@ -382,6 +419,7 @@ namespace RoTCampPilot
                 lineCount=AiObserver.SceneLines;
                 Pause();
             }
+            grounds.Scan();
             Observe();
             Choice action = pending;
             pending = Choice.None;
@@ -407,13 +445,14 @@ namespace RoTCampPilot
                 bool calm=clock>=quietUntil && layout.Inside(mission.MainAgent.Position);
                 benches.Step(clock,guests,FreeForRoutine,social.Release,calm && invited.Count==0);
                 if (!calm) { social.Pause(); return; }
-                if (automatic && !conversationUsed && clock>=nextAuto && invited.Count==0)
+                if (automatic && !conversationUsed && guests.Count>=2 && clock>=nextAuto && invited.Count==0)
                 {
                     nextAuto=clock+6f;
                     Talk(true);
                 }
+                if (clock<quietUntil) return;
                 Rest();
-                social.Step(guests,AvailableForPair,clock,!automatic || (conversationUsed && speakers.Count==0));
+                social.Step(guests,AvailableForPair,OnVisit,clock);
             }
         }
     }

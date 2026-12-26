@@ -83,6 +83,21 @@ namespace TaleWorlds.MountAndBlade
     public partial class Agent
     {
         public string Name=>"Soldat "+Index;
+        public bool IsMount,IsLookDirectionLocked,IgnoreTurns;
+        public Agent RiderAgent;
+        public int Turns;
+        public Vec2? Facing;
+        public Vec2 GetMovementDirection()=>Facing ?? LookDirection.AsVec2;
+        public void SetMovementDirection(in Vec2 dir)
+        {
+            if (IsSitting() || IsUsingGameObject || IsLookDirectionLocked || IsMount || IsAlarmed() ||
+                Formation!=null || Controller!=TaleWorlds.Core.AgentControllerType.AI)
+                throw new Exception("actor is not free to turn");
+            Turns++;
+            if (IgnoreTurns) return;
+            Facing=dir;
+            LookDirection=new Vec3(dir.x,dir.y,0);
+        }
         public UsableMissionObject CurrentlyUsedGameObject;
         public Vec2 MovementVelocity;
         public bool Idle;

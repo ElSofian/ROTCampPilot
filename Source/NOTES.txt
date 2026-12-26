@@ -1,4 +1,4 @@
-RoT Camp Pilot 0.3.2 • Notes techniques
+RoT Camp Pilot 0.3.3 • Notes techniques
 
 Compilation
 Bibliothèque RoTCampPilot, C# 9, .NET Framework 4.7.2, AnyCPU.
@@ -45,7 +45,7 @@ CampNavigation vérifie CampaignAgentComponent, son AgentNavigator et le
 DailyBehaviorGroup. Chaque objet manquant est ajouté une fois. Le pilote
 ne remplace aucun navigateur existant et ne crée aucun groupe de combat.
 AI Influence conserve le contrôle du groupe social et de la destination.
-Les héros gardent leurs déplacements natifs. Pour les soldats, un trajet
+Le chef créé par le pilote peut effectuer une ronde. Chaque trajet
 du pilote utilise SetTargetFrame une seule fois après contrôle de disponibilité.
 Les comportements actifs, l’utilisation d’un objet et les destinations en
 cours ont priorité. Une marche non aboutie expire dans le suivi au bout
@@ -78,11 +78,26 @@ sont suivies séparément. La limite est de deux soldats par banc et quatre
 au total, au plus la moitié de la troupe. Un trajet échoué ne se répète
 pas sur le même soldat. Un banc sans point compatible reste disponible
 pour le jeu. Le pilote ne force personne à quitter un siège.
-CampSocial utilise le regard et le canal supérieur des soldats immobiles
-libres. Il ne lance pas de posture debout sur un personnage assis. Un
-dialogue observé suspend ces gestes. Les bribes écrites sont des messages
-locaux à moins de huit mètres et à vue, trois paires de lignes au maximum.
-L’option IA spontanée revient à son état désactivé au chargement.
+CampGrounds lit les entités faibles de la scène par lots, une seule fois.
+Les noms et les préfabriqués visibles dans un rayon de 25 m servent de
+repères. Les montures doivent être immobiles et sans cavalier. Les essais
+utilisent le même contrôle de terrain que les visites. Une tente offre
+un point intérieur si les sondes passent, sinon un arrêt à l’extérieur.
+Le pilote ne crée ni équipement, ni bâtiment, ni monture.
+
+CampRounds gère les arrêts individuels et les rondes. Une halte près d’un
+repère doit durer au moins cinq secondes avant de pouvoir être évoquée.
+Le souvenir est attaché à l’acteur dans la mission pour moins de 100 s.
+La table et le groupe social ont priorité. Les agents d’origine du jeu
+ne sont pas enrôlés dans les rondes. Une première marche bloquée impose
+100 s de repos au lieu d’exclure définitivement le soldat des routines.
+
+CampSocial vérifie la direction du corps de deux soldats debout avant
+la première phrase et la réponse. Il épargne le siège, les personnages
+occupés et les regards repris par le jeu. Une conversation détectée fait
+taire l’ambiance. À vue et à moins de huit mètres, CampVoices propose des
+échanges écrits de deux ou trois lignes, sans remettre le même échange
+dans le tirage pendant une visite. Le mode IA reste désactivé au chargement.
 
 Les demandes du menu Ctrl + F8 sont traitées au tick après fermeture et
 revérification du contexte. Le mode manuel ou automatique passe par la méthode
@@ -93,7 +108,11 @@ deux camps. L’acceptation par l’API ne prouve pas qu’une réplique a été
 Validation
 L’entrée nocturne, la table, le chef et son historique ont été observés
 en jeu en 0.2.0. En 0.3.1, le chef rejoint la table et les huit soldats
-apparaissent. Les contrôles hors jeu couvrent les différentes entrées,
+apparaissent. En 0.3.2, quatre soldats se sont assis sur les bancs.
+Les simulations de la 0.3.3 séparent la direction des corps et le regard.
+Deux haltes de 900 s utilisent des objets nommés pour le test et un joueur
+fixe ou mobile. Ces scènes ne reproduisent pas les ressources du jeu.
+Les contrôles hors jeu couvrent les différentes entrées,
 la sélection et le placement de la troupe, les ordres et les refus,
 les menus, les appels IA simulés et les sorties. Les doublures simulent
 les arrivées. Le moteur, le comportement des autres mods et les vraies

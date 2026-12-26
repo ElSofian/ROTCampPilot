@@ -1,4 +1,4 @@
-RoT Camp Pilot 0.3.2 • Une soirée avec la troupe
+RoT Camp Pilot 0.3.3 • Une soirée avec la troupe
 Bannerlord 1.5.7.125802 · RoT 8.2 · AI Influence 8.1.0, API 9
 
 Installation
@@ -28,11 +28,24 @@ armée. Les soldats n’ont pas encore d’identité persistante entre deux visi
 
 Profiter de la halte
 
-Certains soldats cherchent une place sur les bancs, d’autres changent
-de posture ou rejoignent un petit groupe. Le pilote affiche au maximum
-trois échanges courts à moins de huit mètres dans les messages du jeu.
-Ces bribes écrites n’utilisent ni voix, ni quota, ni mémoire des PNJ.
-Tu peux les masquer dans Ctrl + F8.
+Le commandant créé par le pilote alterne rondes et visites à ses hommes.
+La table et les dialogues restent prioritaires. Si le jeu a déjà placé
+son propre commandant, le pilote ne le déplace pas.
+
+Les soldats utilisent les bancs, se rendent visite et peuvent prendre un
+tour de garde. Les hommes isolés sont prioritaires pour une occupation.
+Le pilote cherche les braseros, les montures disponibles, les tentes,
+la marmite et les charrettes à proximité. Faute de chemin, il essaie
+une autre destination. Le camp conserve son décor d’origine. Les gestes
+sont des postures du jeu, sans animation spécifique de pansage.
+
+À moins de huit mètres des deux personnes et à vue, de petits échanges
+écrits apparaissent dans les messages du jeu. Ils peuvent se poursuivre
+tout au long de la halte, dans la limite des textes disponibles. Il faut
+que les soldats debout se soient tournés l’un vers l’autre. Ver Gris peut
+revenir sur ce qu’un homme vient de faire dans le camp. Les personnages
+assis gardent leur place et leur orientation. Ces bribes n’utilisent ni
+voix, ni quota, ni mémoire d’AI Influence. Ctrl + F8 permet de les masquer.
 
 • Va parler librement aux gens du camp. Pour réunir Ver Gris et les autres
   héros admissibles, utilise la table d’AI Influence.
@@ -68,7 +81,7 @@ voie libre. Les personnages assis ou occupés ne sont pas dérangés.
 Diagnostic
 
 Dans l’Explorateur Windows, ouvre %TEMP%\RoTCampPilot.log. Le dernier bloc
-commençant par « RoTCampPilot 0.3.2 » suffit. Les lignes SOIR suivent le menu,
+commençant par « RoTCampPilot 0.3.3 » suffit. Les lignes SOIR suivent le menu,
 SCENE et CAMP_TABLE la scène et la table. SPAWN_OK confirme chaque création.
 CAMP_EXISTING signale que le commandant était déjà présent.
 CAMP_PLAN, CAMP_SKIP et CAMP_READY décrivent les places et les arrivées.
@@ -77,7 +90,13 @@ NAV_SOCIAL signale le contrôle social et NAV_MOVED un déplacement d’au moins
 un mètre. Ces traces ne prouvent pas que le visiteur a atteint la table.
 BENCH_SCAN compte les bancs reconnus, BENCH_GO indique un départ et
 BENCH_SAT confirme l’assise. BENCH_SKIP ou BENCH_END précisent les limites.
-PAIR indique deux soldats rapprochés. VISIT_WAIT indique la raison d’un
+GROUND_SCAN compte les éléments du décor reconnus. DUTY_GO signale un
+départ, DUTY_HERE une arrivée au poste. ROUND_STOP indique l’homme choisi
+par le chef. ROUND_YIELD indique une ronde interrompue. ROUND_WAIT signale
+une indisponibilité, ROUND_REPORT un échange lié à un passage observé.
+PAIR confirme le début d’un échange entre deux personnages orientés.
+PAIR_SKIP signale un défaut d’orientation. HEARD indique le début d’un
+échange local affiché. VISIT_WAIT indique la raison d’un
 retour différé ou abandonné. Un autre ordre prend toujours la priorité.
 CAMP_STATUS indique la disponibilité des soldats. WALK_BEGIN et WALK_END
 distinguent le départ demandé d’une arrivée observée. CAMP_TALK signale

@@ -25,7 +25,7 @@ partial class Run
         Tick(168);
         Check(Nav(first).Orders==2 && Nav(first).Goal.DistanceSquared(home)<.01f,
               "trajet de retour vers la place libre du soldat");
-        Check(Nav(m.Agents[1]).Orders==0,"aucune marche imposée au commandant");
+        Check(Nav(m.Agents[1]).Orders==1,"départ du commandant pour une première ronde");
         Company();Tick(120);
         first=Regulars().Single(a=>Nav(a).Orders==1);
         Nav(first).Arrive();
@@ -131,7 +131,8 @@ partial class Run
               "échec de l’API après transmission sans doublon ni perte du groupe");
         Api.Scene.Throw=false;
         Company();Tick(2600);
-        Check(Moves()<12 && Api.Scene.Discussions==3,"pas de boucle d’ordres ni d’appel IA sur trajet bloqué");
+        Check(m.Agents.Skip(1).All(a=>Nav(a).Orders<=2) && Regulars().Any(a=>Nav(a).Orders==2) &&
+              Api.Scene.Discussions==3,"trajets bloqués, au plus une seconde tentative par personne en 260 s sans appel IA");
         End();
     }
 }

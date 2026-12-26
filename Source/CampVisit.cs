@@ -368,10 +368,11 @@ namespace RoTCampPilot
 
             attempted = true;
             observation = AiObserver.Start();
+            CampGuest leader = null;
             if (existing == null)
             {
                 Journal.Write("SPAWN_BEGIN id=" + hero.StringId + " party=" + host.StringId);
-                var leader = CampGuest.Spawn(m,hero.CharacterObject,null,0,location,direction);
+                leader = CampGuest.Spawn(m,hero.CharacterObject,null,0,location,direction);
                 guest = leader.Agent;
                 navigation = leader.Navigation;
                 Journal.Message(navigation != null ? "Ver Gris est là." :
@@ -385,7 +386,7 @@ namespace RoTCampPilot
                 Journal.Write("CAMP_EXISTING commandant index=" + guest.Index);
             }
             if (!fullCamp) return;
-            try { company = new CampCompany(m,host,campTable); }
+            try { company = new CampCompany(m,host,campTable,leader); }
             catch (Exception ex) { Journal.Error("CAMP_plan",ex); }
         }
 
@@ -399,6 +400,7 @@ namespace RoTCampPilot
                     here = true;
             if (!here) { Block("Ver Gris doit être à moins de 6 m"); return; }
             requested = true;
+            company?.YieldCommander();
             bool accepted = AiObserver.Approach();
             Journal.Write("APPROACH accepted=" + accepted);
             Journal.Message(accepted ? "Demande transmise à AI Influence." : "AI Influence a refusé la demande.");

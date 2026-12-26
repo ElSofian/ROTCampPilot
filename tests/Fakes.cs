@@ -34,6 +34,10 @@ namespace TaleWorlds.Engine {
  public struct WeakGameEntity {
     public Vec3 GlobalPosition;
     public bool IsValid;
+    public bool Hidden;
+    public string Name, Prefab;
+    public string GetPrefabName()=>Prefab;
+    public bool IsVisibleIncludeParents()=>!Hidden;
  }
  public struct WorldPosition {
   public Vec3 Point => seed;
@@ -45,6 +49,14 @@ namespace TaleWorlds.Engine {
   public Vec3 GetNavMeshVec3()=>new Vec3(seed.x+scene.Shift,seed.y,scene.Elevation(seed));
  }
  public class Scene {
+  public int Scans;
+  public bool FailScan;
+  public readonly List<WeakGameEntity> Props=new List<WeakGameEntity>();
+  public void GetEntitiesAsWeak(ref List<WeakGameEntity> list){
+   Scans++;
+   if(FailScan)throw new InvalidOperationException("prop discovery failed");
+   list.AddRange(Props);
+  }
   public float Shift;
   public bool NoFace,BadLocal;
   public Func<Vec3,float> Elevation=v=>0f;

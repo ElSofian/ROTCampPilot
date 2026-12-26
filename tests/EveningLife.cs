@@ -44,8 +44,8 @@ partial class Run
         var left=LogSeat(6,-4);
         var right=LogSeat(6,4);
         Tick(61);
-        Check(Regulars().Length==8 && Regulars().All(x=>x.Idle) && !m.Agents[1].Idle,
-            "repos activé pour les huit soldats, commandant intact");
+        Check(Regulars().Length==8 && Regulars().All(x=>x.Idle) && m.Agents[1].Idle,
+            "repos activé pour les huit soldats et le commandant créé par le pilote");
         Check(Regulars().All(x=>x.Position.DistanceSquared(left.GameEntity.GlobalPosition)>4f &&
             x.Position.DistanceSquared(right.GameEntity.GlobalPosition)>4f),"aucune apparition sur le bois");
         Check(Regulars().Sum(x=>Nav(x).SeatOrders)==1,"premier banc réservé dès l’installation");
@@ -134,9 +134,10 @@ partial class Run
         m.MainAgent.Position=new Vec3(-12,0,0);Tick(55);
         Check(LinesHeard()==1,"le joueur a quitté le groupe avant la réponse");
         NearSoldiers(); InformationManager.Messages.Clear();Tick(240);
-        Check(LinesHeard()==2 && Api.Scene.Discussions==calls,"échange local lisible à portée, sans IA");
+        int spoken=LinesHeard();
+        Check(spoken>=2 && spoken<=3 && Api.Scene.Discussions==calls,"deux ou trois lignes à portée, sans IA");
         Choose("Local");Tick(800);
-        Check(LinesHeard()==2,"bribes masquées pour la session");
+        Check(LinesHeard()==spoken,"bribes masquées pour la session");
         Choose("Local");End();
         Company(2,0,6);Tick(55);InformationManager.Messages.Clear();
         m.MainAgent.Position=new Vec3(-12,0,0);Tick(400);
@@ -164,6 +165,7 @@ partial class Run
         Tick(280);
         Check(Nav(invitedVisitor).Cancels==0,"aucune annulation du trajet repris par le groupe social");
         LongEvening();
+        RoundsTests();
         End();
     }
 
@@ -181,7 +183,7 @@ partial class Run
         for(int tick=0;tick<6720;tick++)
         {
             Tick(1);
-            foreach(var a in Regulars())
+            foreach(var a in m.Agents.Skip(1))
             {
                 if (Nav(a).TargetUsableMachine==null && !Nav(a).TargetPosition.IsValid) continue;
                 if (!due.ContainsKey(a)) due.Add(a,tick+30);
@@ -198,10 +200,10 @@ partial class Run
         Check(visits>=10 && visits<=34 && returns>=visits-2,"les visites et les retours se poursuivent sans incessants allers-retours");
         Check(seated==4 && left.StandingPoints.Count(x=>x.HasUser)==2 &&
             right.StandingPoints.Count(x=>x.HasUser)==2,"deux personnes par banc, des places encore libres");
-        Check(Regulars().All(x=>Nav(x).SeatOrders<=1) && Nav(m.Agents[1]).Orders==0 &&
-            Nav(m.Agents[1]).SeatOrders==0 && !m.Agents[1].Idle,"commandant libre et aucun ordre de siège en boucle");
-        Check(Api.Scene.Discussions==calls && LinesHeard()<=6 && Regulars().Sum(x=>x.Poses)>10,
-            "gestes et trois bribes maximum en onze minutes, zéro génération");
+        Check(Regulars().All(x=>Nav(x).SeatOrders<=1) && Nav(m.Agents[1]).Orders>=5 &&
+            Nav(m.Agents[1]).SeatOrders==0 && m.Agents[1].Idle,"rondes du commandant sans empiéter sur les bancs");
+        Check(Api.Scene.Discussions==calls && LinesHeard()>6 && LinesHeard()<90 && Regulars().Sum(x=>x.Poses)>10,
+            "gestes et échanges sur la durée, zéro génération");
         var people=Regulars();
         End();
         Check(people.All(x=>x.Look==null && x.Action==ActionIndexCache.act_none),
