@@ -11,10 +11,12 @@ namespace RoTCampPilot
     {
         private readonly IAgentOriginBase view;
         private Banner banner;
-        internal CampOrigin(CharacterObject troop)
+        private readonly CampOrigin colors;
+        internal CampOrigin(CharacterObject troop, int rank = 0, CampOrigin colors = null)
         {
-            view = new SimpleAgentOrigin(troop, rank: 0);
-            banner = view.Banner;
+            view = new SimpleAgentOrigin(troop, rank: rank);
+            this.colors = colors;
+            banner = colors?.Banner ?? view.Banner;
         }
         public BasicCharacterObject Troop => view.Troop;
         public bool IsUnderPlayersCommand => false;
@@ -22,8 +24,8 @@ namespace RoTCampPilot
         public IBattleCombatant BattleCombatant => null;
         public int UniqueSeed => view.UniqueSeed;
         public int Seed => view.Seed;
-        public uint FactionColor => view.FactionColor;
-        public uint FactionColor2 => view.FactionColor2;
+        public uint FactionColor => colors?.FactionColor ?? view.FactionColor;
+        public uint FactionColor2 => colors?.FactionColor2 ?? view.FactionColor2;
         public Banner Banner => banner;
         public void SetBanner(Banner value) { banner = value; }
         public bool HasThrownWeapon => false;

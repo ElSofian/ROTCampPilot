@@ -2,11 +2,22 @@
 
 Un soir sur la route, pendant le service de Ver Gris, le menu d’enrôlement de Realm of Thrones propose de visiter le camp d’AI Influence. Tu peux aussi laisser passer la nuit. Le pilote ne déclenche aucun dialogue automatiquement.
 
-**Version 0.2.1** · Bannerlord 1.5.7.125802 · Realm of Thrones 8.2 · AI Influence 8.1.0 (API 9) · Windows
+**Version 0.3.0** · Bannerlord 1.5.7.125802 · Realm of Thrones 8.2 · AI Influence 8.1.0 (API 9) · Windows
 
-La 0.2.0 a permis d’entrer au camp le soir sans bataille préalable et d’y retrouver Ver Gris avec son historique. À la table, AI Influence acceptait la sélection puis signalait qu’il ne pouvait pas le diriger.
+## Une soirée avec la troupe
 
-La 0.2.1 équipe le visiteur des composants de navigation de SandBox qui lui manquent et laisse AI Influence gérer l’invitation, le trajet et la place à table. La marche jusqu’à la table reste à confirmer dans Bannerlord. Le pilote ne déclenche ni suivi permanent ni téléportation.
+Le camp peut accueillir Ver Gris, jusqu’à **huit soldats et deux héros supplémentaires** de son groupe. L’effectif disponible, les personnes déjà sur place et le terrain déterminent le nombre réel. Les blessés et les captifs restent à l’écart. Les soldats arrivent progressivement, se placent par petits groupes et peuvent marcher jusqu’à un autre groupe puis revenir.
+
+| Envie | Action |
+| --- | --- |
+| Discuter en passant | Approche-toi de quelqu’un et utilise AI Influence comme d’habitude. |
+| Réunir Ver Gris et les autres héros | Utilise la table d’AI Influence. Elle propose les héros admissibles. |
+| Inviter des soldats à te rejoindre | Une fois le groupe installé, ouvre **Ctrl + F8** et choisis **Faire signe à deux soldats**. Les hommes disponibles tentent de venir à pied. Le même menu permet de les laisser repartir. |
+| Écouter des camarades | Près de deux soldats, ouvre **Ctrl + F8** et choisis **Discussion entre deux soldats**. Une seule demande est possible par visite. AI Influence peut la refuser ou produire plusieurs répliques consommant du quota. |
+
+La mise en place et les trajets n’envoient aucune demande de dialogue par le pilote. AI Influence garde ses propres réglages et ses initiatives. Les soldats ordinaires sont des présences temporaires issues de l’effectif. Leur identité individuelle d’une nuit à la suivante reste à développer.
+
+**Validation** · L’entrée du soir, l’apparition de Ver Gris et la continuité de son dialogue ont été observées en 0.2.0. La 0.3.0 inclut le correctif de navigation de la 0.2.1. La marche réelle jusqu’à la table, la scène de groupe et la prise de parole des soldats restent à confirmer en jeu.
 
 ## Installer ou mettre à jour
 
@@ -28,16 +39,15 @@ Pour les mises à jour suivantes depuis le même dossier, une seule commande suf
 git -C RoTCampPilot pull --ff-only
 ```
 
-## En jeu
+## Entrer au camp
 
 1. Dans le lanceur, active une seule copie de RoTCampPilot après SandBox, ROT-Core et AIInfluence.
 2. Enrôlé auprès de Ver Gris, attends la nuit sur terre, loin des villes, des sièges et des combats.
 3. Choisis **Entrer au camp (puis F10)**. Une fois la carte en pause, utilise **F10** et confirme.
-4. Si la table est détectée dans le camp et qu’aucun autre humain n’est présent, Ver Gris apparaît. Si tu es toujours seul après quelques secondes, **Ctrl + F8** permet une confirmation manuelle.
-5. Pour vérifier le trajet, approche de la table en laissant Ver Gris à quelques mètres. Sélectionne-le à la table et observe s’il te rejoint. Tu peux aussi simplement aller lui parler.
-6. Pour reprendre la marche, sors du camp et relance le temps sur la carte.
+4. Laisse quelques secondes au groupe pour s’installer. La troupe a besoin d’une table active dans le camp F10. Si la détection échoue et que tu es seul dans le camp, **Ctrl + F8** sert de secours pour Ver Gris seul.
+5. Pour reprendre la marche, sors du camp et relance le temps sur la carte.
 
-Ce prototype concerne uniquement le service auprès de Ver Gris. L’agent est temporaire, désarmé et protégé. Le pilote ne transfère personne entre les groupes. Dans `%TEMP%\RoTCampPilot.log`, `NAV_READY` indique que le navigateur est attaché. `NAV_SOCIAL` signale l’activation du groupe social et `NAV_MOVED` un déplacement horizontal d’au moins un mètre depuis l’apparition. Seule la scène permet de confirmer qu’il a rejoint la table. [Détails et précautions](LISEZ-MOI.txt).
+Ce prototype concerne uniquement le service auprès de Ver Gris. Les visiteurs créés par le pilote sont désarmés et protégés. Le pilote ne transfère personne entre les groupes et ne crée aucun héros dans ta sauvegarde. Garde une copie de ta partie et des données d’AI Influence avant un premier essai. [Guide et diagnostic](LISEZ-MOI.txt).
 
 ## Développement
 

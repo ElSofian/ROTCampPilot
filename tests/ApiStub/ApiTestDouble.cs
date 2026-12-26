@@ -22,7 +22,17 @@ namespace AIInfluence.Modding
         }
         public static class Scene
         {
-            public static int Calls;
+            public static int Calls, Discussions;
+            public static string First, Second, Topic;
+            public static bool Accepted = true, Throw;
+            public static bool StartNpcTalk(string id, string first, string second, string purpose)
+            {
+                if (id!="RoTCampPilot" || first==second || !first.StartsWith("scene_agent_") ||
+                    !second.StartsWith("scene_agent_") || string.IsNullOrEmpty(purpose)) throw new ArgumentException();
+                Discussions++; First=first; Second=second; Topic=purpose;
+                if (Throw) throw new InvalidOperationException("test du contrat");
+                return Accepted;
+            }
             public static bool ApproachPlayer(string id, string hero, string reason) {
                 if(id!="RoTCampPilot" || hero!="lord_1_47" || string.IsNullOrEmpty(reason)) throw new ArgumentException();
                 ++Calls;

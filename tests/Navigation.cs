@@ -42,6 +42,32 @@ namespace SandBox
         public AgentNavigator(Agent owner) { OwnerAgent = owner; }
         public readonly Dictionary<Type, AgentBehaviorGroup> Groups = new Dictionary<Type, AgentBehaviorGroup>();
         public AgentBehaviorGroup Active;
+        public object TargetUsableMachine, TargetEntity;
+        public TaleWorlds.Engine.WorldPosition TargetPosition;
+        public bool IsTargetReached()=>TargetPosition.IsValid && TargetPosition.Point.DistanceSquared(OwnerAgent.Position)<.25f;
+        public object Behavior;
+        public object GetActiveBehavior()=>Behavior;
+        public bool FailOrder;
+        public int Orders;
+        public Vec3 Goal;
+        public Agent.AIScriptedFrameFlags LastFlags;
+        public void SetTargetFrame(TaleWorlds.Engine.WorldPosition p,float rotation,float distance,
+            float angle,Agent.AIScriptedFrameFlags flags,bool hold)
+        {
+            if (hold || p.GetNavMesh() == UIntPtr.Zero || float.IsNaN(rotation))
+                throw new InvalidOperationException("invalid movement");
+            Orders++;
+            if (FailOrder) throw new InvalidOperationException("test de refus du mouvement");
+            TargetPosition=p;
+            Goal=p.Point;
+            LastFlags=flags;
+            OwnerAgent.Flags=flags;
+        }
+        public void Arrive()
+        {
+            OwnerAgent.Position=Goal;
+            OwnerAgent.Flags=Agent.AIScriptedFrameFlags.None;
+        }
         public T GetBehaviorGroup<T>() where T : AgentBehaviorGroup =>
             Groups.TryGetValue(typeof(T), out var group) ? (T)group : null;
         public T AddBehaviorGroup<T>() where T : AgentBehaviorGroup, new()

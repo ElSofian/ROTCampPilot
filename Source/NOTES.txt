@@ -1,4 +1,4 @@
-RoT Camp Pilot 0.2.1 • Notes techniques
+RoT Camp Pilot 0.3.0 • Notes techniques
 
 Compilation
 Bibliothèque RoTCampPilot, C# 9, .NET Framework 4.7.2, AnyCPU.
@@ -43,19 +43,41 @@ CampNavigation vérifie CampaignAgentComponent, son AgentNavigator et le
 DailyBehaviorGroup. Chaque objet manquant est ajouté une fois. Le pilote
 ne remplace aucun navigateur existant et ne crée aucun groupe de combat.
 AI Influence conserve le contrôle du groupe social et de la destination.
-La direction initiale du visiteur est définie à l’apparition. Aucun regard
-permanent, suivi, ordre de marche ou appel de dialogue n’est imposé.
+Les héros gardent leurs déplacements natifs. Pour les soldats, un trajet
+du pilote utilise SetTargetFrame une seule fois après contrôle de disponibilité.
+Les comportements actifs, l’utilisation d’un objet et les destinations en
+cours ont priorité. Une marche non aboutie expire dans le suivi au bout
+de 22 secondes. Le pilote ne téléporte personne et ne force aucun déplacement
+en boucle.
 
 Si la préparation échoue, l’agent protégé reste en scène pour le dialogue.
 Le pilote observe au plus deux fois par seconde l’activation du groupe social
 et le premier déplacement horizontal d’un mètre. Ces mesures s’arrêtent une
 fois les deux signes obtenus ou à la fin de la visite.
 
+Groupe
+CampVisit réserve le groupe au chemin carte F10, MapTalkMission amicale
+et AIInfluenceCampTable active. Le secours manuel reste limité au chef.
+CampRoster lit MemberRoster et tient compte des blessés, des héros déjà
+présents et du nombre de soldats de chaque type. Aucun PrisonRoster.
+Le plafond de 16 humains en scène limite les ajouts du pilote. Chaque place
+est revérifiée au moment de la création. CampOrigin utilise un rang local
+et les couleurs du chef pour les soldats. Les effectifs restent en campagne.
+
+CampLayout vise des places par deux près de la table, puis autour de
+l’entrée si le passage direct est barré. Au maximum six essais par place,
+sur plusieurs ticks. CampCompany limite les ajouts à un par passage.
+CampLife laisse un soldat disponible rendre visite à un autre groupe.
+Les demandes du menu Ctrl + F8 sont traitées au tick après fermeture et
+revérification du contexte. Une conversation explicite passe par la méthode
+publique Scene.StartNpcTalk de l’API 9. Les identifiants scene_agent_N
+sont construits avec l’index de scène et ne sont jamais réutilisés entre
+deux camps. L’acceptation par l’API ne prouve pas qu’une réplique a été livrée.
+
 Validation
-• L’entrée de nuit sans bataille, la détection de la table, l’apparition et
-  la reconnaissance du héros ont été observées en jeu avec la version 0.2.0.
-• Les contrôles hors jeu couvrent le menu nocturne, le terrain, les doublons,
-  la conservation des composants existants, les erreurs de navigation et
-  le suivi après un premier dialogue. Les déplacements des tests sont simulés.
-• À confirmer en jeu sur la 0.2.1, le déplacement réel sur invitation et
-  la reprise du service après la sortie du camp.
+L’entrée nocturne, la table, le chef et son historique ont été observés
+en jeu en 0.2.0. Les contrôles hors jeu couvrent les différentes entrées,
+la sélection et le placement de la troupe, les ordres et les refus,
+les menus, les appels IA simulés et les sorties. Les doublures simulent
+les arrivées. Le moteur, le comportement des autres mods et les vraies
+réponses d’AI Influence demandent encore une vérification dans Bannerlord.

@@ -10,7 +10,7 @@ using TaleWorlds.Library;
 using TaleWorlds.InputSystem;
 namespace TaleWorlds.Library {
  public struct Vec2 { public float x,y;public Vec2(float x,float y){this.x=x;this.y=y;}
- public bool IsValid=>!float.IsNaN(x+y); public Vec2 Normalized(){var k=(float)Math.Sqrt(x*x+y*y);return new Vec2(x/k,y/k);} }
+ public float RotationInRadians => (float)Math.Atan2(y,x); public bool IsValid=>!float.IsNaN(x+y); public Vec2 Normalized(){var k=(float)Math.Sqrt(x*x+y*y);return new Vec2(x/k,y/k);} }
  public struct Vec3 {
   public float x,y,z;
   public Vec3(float x,float y,float z){this.x=x;this.y=y;this.z=z;}
@@ -25,12 +25,20 @@ namespace TaleWorlds.Library {
  }
  public class InformationMessage{public string Value;public InformationMessage(string value){Value=value;}}
  public static class InformationManager{
+  public static bool IsAnyInquiryActive()=>MBInformationManager.Active != null;
   public static List<string> Messages=new List<string>();
   public static void DisplayMessage(InformationMessage msg){Messages.Add(msg.Value);}
  }
 }
 namespace TaleWorlds.Engine {
+ public struct WeakGameEntity {
+    public Vec3 GlobalPosition;
+    public bool IsValid;
+ }
  public struct WorldPosition {
+  public Vec3 Point => seed;
+  public bool IsValid=>scene!=null;
+  public Vec2 AsVec2=>seed.AsVec2;
   private readonly Scene scene;private readonly Vec3 seed;
   public WorldPosition(Scene s,Vec3 v){scene=s;seed=v;}
   public UIntPtr GetNavMesh()=>scene.NoFace?UIntPtr.Zero:new UIntPtr(1);
@@ -48,8 +56,10 @@ namespace TaleWorlds.Engine {
    return (Surface??Elevation)(p);
   }
   public bool Nav=true, Wall=false, Gap=false,Boundary=true;
+  public Func<Vec3,bool> Obstruction;
+  public int Probes;
   public int GetNavMeshFaceCount()=>Nav?5:0;
-  public void GetNavMeshFaceIndex(ref PathFaceRecord rec,Vec3 point, bool check){rec.FaceIndex=1;rec.FaceIslandIndex=Gap && point.x*point.x+point.y*point.y>.01f?2:1;}
+  public void GetNavMeshFaceIndex(ref PathFaceRecord rec,Vec3 point, bool check){Probes++;rec.FaceIndex=1;rec.FaceIslandIndex=Gap && point.x*point.x+point.y*point.y>.01f?2:1;}
   public float GetGroundHeightAtPosition(Vec3 p,out Vec3 n){Normals++;n=default;return GetGroundHeightAtPosition(p);}
   public bool RayCastForClosestEntityOrTerrainFixedPhysics(Vec3 a,Vec3 b,out float dist,float radius){dist=0;return Wall;}
  }
@@ -57,7 +67,7 @@ namespace TaleWorlds.Engine {
 namespace TaleWorlds.Core {
  public class Game {}
  public class GameStateManager {public static GameStateManager Current=new GameStateManager();public object ActiveState;}
- public class BasicCharacterObject {}
+ public class BasicCharacterObject {public bool IsSoldier;public string StringId;public float Age;public bool IsPlayerCharacter;}
  public class Banner {}
  public class WeaponComponentData {}
  public enum TroopTraitsMask { Empty }
@@ -71,9 +81,9 @@ namespace TaleWorlds.Core {
 }
 namespace TaleWorlds.CampaignSystem.AgentOrigins{
  public class SimpleAgentOrigin:IAgentOriginBase {
-  public SimpleAgentOrigin(BasicCharacterObject x,int rank){Troop=x;}
+  public SimpleAgentOrigin(BasicCharacterObject x,int rank){Troop=x;Seed=rank+1;}
   public BasicCharacterObject Troop{get;}
-  public Banner Banner=>null; public int Seed=>1;public int UniqueSeed=>2;public uint FactionColor=>10;public uint FactionColor2=>11;
+  public Banner Banner=>null; public int Seed{get;}public int UniqueSeed=>2;public uint FactionColor=>10;public uint FactionColor2=>11;
   public bool HasHeavyArmor=>true;public TroopTraitsMask GetTraitsMask()=>TroopTraitsMask.Empty;
   public void SetKilled(){throw new Exception("Delegated SetKilled");} public void SetWounded(){throw new Exception("Delegated SetWounded");}
   public void SetRouted(bool b){throw new Exception("Delegated SetRouted");} public void OnAgentRemoved(float hp){throw new Exception("Delegated OnAgentRemoved");}
@@ -88,12 +98,13 @@ namespace TaleWorlds.CampaignSystem {
   public bool TimeControlModeLock;
   public SaveHandler SaveHandler=new SaveHandler();
   public ConversationManager ConversationManager=new ConversationManager(); public bool IsNight; public GameMenus.GameMenuManager GameMenuManager=new GameMenus.GameMenuManager(); public GameState.MenuContext CurrentMenuContext; }
- public class CharacterObject:BasicCharacterObject {public Hero HeroObject; public bool IsHero=>HeroObject!=null;}
+ public enum Occupation { Other, Soldier, Mercenary, Guard, Bandit, Villager }
+ public class CharacterObject:BasicCharacterObject {public Occupation Occupation; public Hero HeroObject; public bool IsHero=>HeroObject!=null;}
  public class Hero {
   public static Hero MainHero;
   public Hero(string id) {StringId=id;CharacterObject=new CharacterObject{HeroObject=this};}
   public string StringId;
-  public CharacterObject CharacterObject;
+  public CharacterObject CharacterObject; public bool IsChild;public object CurrentSettlement;
   public MobileParty PartyBelongedTo;
   public bool IsAlive=true,IsActive=true,IsWounded,IsPrisoner;
  }
@@ -104,7 +115,7 @@ namespace TaleWorlds.CampaignSystem.Party {
   public static MobileParty MainParty;
   public string StringId="party";
   public Hero LeaderHero;
-  public List<CharacterObject> MemberRoster=new List<CharacterObject>();
+  public TroopRoster MemberRoster = new TroopRoster();
   public bool IsActive=true,IsCurrentlyAtSea;
   public object CurrentSettlement,MapEvent,BesiegerCamp; public bool IsDisbanding,IsInRaftState;
  }
@@ -129,6 +140,16 @@ namespace TaleWorlds.MountAndBlade {
  public class Team {public bool IsValid=true,IsPlayerEnemy;}
  public class AgentComponent {}
  public class Agent {
+  [Flags] public enum AIScriptedFrameFlags { None=0,GoToPosition=1,NoAttack=2,ConsiderRotation=4,DoNotRun=16,InConversation=256 }
+  public AIScriptedFrameFlags Flags;
+  public AIScriptedFrameFlags GetScriptedFlags()=>Flags;
+  public bool IsUsingGameObject,IsPaused,Sitting,Retreating,Alarmed;
+  public bool CanBeAssignedForScriptedMovement()=>Active && !Sitting && !IsPaused && Controller==AgentControllerType.AI;
+  public bool IsSitting()=>Sitting;
+  public bool IsAlarmed()=>Alarmed;
+  public bool IsRetreating()=>Retreating;
+  public object Formation;
+  public int Equipment;
   public AgentControllerType Controller = AgentControllerType.Player;
   public List<AgentComponent> Components = new List<AgentComponent>();
   public T GetComponent<T>() where T:AgentComponent {
@@ -151,6 +172,7 @@ namespace TaleWorlds.MountAndBlade {
  public class AgentBuildData {
   public Agent A=new Agent();public bool noHorse,noWeapons;
   public AgentBuildData(BasicCharacterObject c){A.Character=c;}
+  public AgentBuildData EquipmentSeed(int seed) { A.Equipment=seed;return this; }
   public AgentBuildData Team(Team t){A.Team=t;return this;}public AgentBuildData Controller(AgentControllerType c){A.Controller=c;return this;}
   public AgentBuildData TroopOrigin(IAgentOriginBase origin){A.Origin=origin;return this;}
   public AgentBuildData ClothingColor1(uint x)=>this;public AgentBuildData ClothingColor2(uint x)=>this;
@@ -158,7 +180,7 @@ namespace TaleWorlds.MountAndBlade {
   public AgentBuildData CivilianEquipment(bool b)=>this; public AgentBuildData SpawnsIntoOwnFormation(bool b)=>this;
   public AgentBuildData InitialPosition(Vec3 p){A.Position=p;return this;}public AgentBuildData InitialDirection(Vec2 p)=>this;
  }
- public class MissionObject {public bool IsDisabled;}
+ public class MissionObject {public bool IsDisabled;public WeakGameEntity GameEntity;}
  public class Mission {
   public List<MissionObject> MissionObjects=new List<MissionObject>();
   public enum State{Continuing}
@@ -177,8 +199,8 @@ namespace TaleWorlds.MountAndBlade {
   public bool ThrowAfter;
   public T GetMissionBehavior<T>() where T:class=>Logic as T;
   public void AddMissionBehavior(MissionLogic b){b.Mission=this;Logic=b;}
-  public bool IsPositionInsideBoundaries(Vec2 v)=>Scene.Boundary; public bool IsPositionOnAnyBlockerNavMeshFace(Vec3 v)=>false;
-  public Agent SpawnAgent(AgentBuildData b){if(!b.noHorse|| !b.noWeapons) throw new Exception("bad equipment");Spawns++;Agents.Add(b.A);
+  public bool IsPositionInsideBoundaries(Vec2 v)=>Scene.Boundary; public bool IsPositionOnAnyBlockerNavMeshFace(Vec3 v)=>Scene.Obstruction?.Invoke(v)??false;
+  public Agent SpawnAgent(AgentBuildData b){if(!b.noHorse|| !b.noWeapons) throw new Exception("bad equipment");Spawns++;b.A.Index=Agents.Count;Agents.Add(b.A);
    if(ThrowAfter) throw new Exception("simulated failure after spawn");DuringSpawn?.Invoke(b.A);return b.A;}
  }
 }
@@ -193,6 +215,7 @@ namespace TaleWorlds.CampaignSystem {
  public class CampaignTime {
   public static CampaignTime Now=new CampaignTime();
   public int GetHourOfDay;
+  public double ToDays;
  }
  public class Ev {
   public Action<CampaignGameStarter> fire;

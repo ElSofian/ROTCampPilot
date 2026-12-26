@@ -41,12 +41,12 @@ namespace RoTCampPilot
         // scenes the overloaded height/normal result is unusable, even on flat
         // ground. Check successive navigation positions and physical heights.
         private static bool Finite(float z) => !float.IsNaN(z) && !float.IsInfinity(z);
-        private static bool Good(Vec3 v) => Finite(v.x) && Finite(v.y) && Finite(v.z) && v.IsValid;
-        private static float Planar2(Vec3 a, Vec3 b) =>
+        internal static bool Good(Vec3 v) => Finite(v.x) && Finite(v.y) && Finite(v.z) && v.IsValid;
+        internal static float Planar2(Vec3 a, Vec3 b) =>
             (a.x-b.x)*(a.x-b.x) + (a.y-b.y)*(a.y-b.y);
         private static readonly float[] Turns = { 0f, .43f, -.43f, .82f, -.82f, 1.16f, -1.16f, 1.46f, -1.46f };
 
-        private static string Project(Scene scene, Vec3 seed, int island, out Vec3 pos, out int faceIsland)
+        internal static string Project(Scene scene, Vec3 seed, int island, out Vec3 pos, out int faceIsland)
         {
             pos = seed;
             faceIsland = -1;
@@ -142,23 +142,25 @@ namespace RoTCampPilot
         private bool mapTalkAtEntry, friendlyAtEntry, fieldAtEntry, f8Held, table;
         private float tableCheck;
         private bool waitForTable;
-        private static bool HasCampObject(Mission m)
+        private static MissionObject FindTable(Mission m)
         {
             // Game-owned objects, no calls into private AI Influence code.
             var objects = m.MissionObjects;
-            if (objects == null) return false;
+            if (objects == null) return null;
             foreach (var obj in objects)
             {
                 if (obj == null) continue;
                 Type type = obj.GetType();
                 if (type.FullName == "AIInfluence.Behaviors.MapTalk.AIInfluenceCampTable" &&
-                    type.Assembly.GetName().Name == "AIInfluence" && !obj.IsDisabled) return true;
+                    type.Assembly.GetName().Name == "AIInfluence" && !obj.IsDisabled) return obj;
             }
-            return false;
+            return null;
         }
         private bool scanned, known, forbidden, attempted, closed, notified, requested, notifiedHint;
         private float live;
         private Agent guest;
+        private MissionObject campTable;
+        private CampCompany company;
         private CampNavigation navigation;
         private AiObserver.Evidence observation;
 
@@ -187,7 +189,7 @@ namespace RoTCampPilot
             {
                 Journal.Error("mission", ex);
                 if (viaF10 || attempted || known)
-                    Journal.Message("Test suspendu. Quitte la scène normalement et consulte le journal.");
+                    Journal.Message("Camp suspendu. Quitte la scène normalement et consulte le journal.");
                 Finish();
             }
         }
@@ -220,7 +222,7 @@ namespace RoTCampPilot
                 notified = true;
                 Journal.Message("AI Influence a reconnu Ver Gris dans le dialogue.");
             }
-            if (notified || requested || (!known && !viaF10 && !mapTalkAtEntry)) return;
+            if (!known && !viaF10 && !mapTalkAtEntry && !attempted) return;
             bool ctrl = Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl);
             // Catch a held combo even if the press edge fell between mission ticks.
             bool combo = ctrl && (Input.IsKeyDown(InputKey.F8) || Input.IsKeyPressed(InputKey.F8));
@@ -229,8 +231,9 @@ namespace RoTCampPilot
             bool ask = ctrl && Input.IsKeyPressed(InputKey.F7);
             if (attempted)
             {
-                if (ask && guest != null) Speak(m);
-                if (manual) Journal.Message("Test déjà lancé dans cette scène.");
+                company?.Tick(dt,manual,StillCamp);
+                if (ask && guest != null && !notified && !requested && !InformationManager.IsAnyInquiryActive())
+                    Speak(m);
                 return;
             }
             if (!m.IsLoadingFinished || m.Scene == null || m.MainAgent == null || !m.MainAgent.IsActive())
@@ -251,7 +254,7 @@ namespace RoTCampPilot
             if (!table && mapTalkAtEntry && mapF10 && friendlyAtEntry && live < 9f && live >= tableCheck)
             {
                 tableCheck = live + .6f;
-                try { proved = table = HasCampObject(m); }
+                try { campTable = FindTable(m); proved = table = campTable != null; }
                 catch (Exception e) { tableCheck = 10f; Journal.Error("table", e); }
                 if (proved) Journal.Write("CAMP_TABLE objet AI Influence trouvé");
             }
@@ -312,58 +315,78 @@ namespace RoTCampPilot
         private void Block(string reason)
         {
             Journal.Write("BLOCK " + reason);
-            Journal.Message("Test annulé • " + reason + ".");
+            Journal.Message("Camp indisponible • " + reason + ".");
         }
+        private bool StillCamp()
+        {
+            var m = Mission;
+            if (closed || m == null || m != Mission.Current || guest == null || !guest.IsActive() ||
+                !m.IsFriendlyMission || CheckMission(m,true) != null ||
+                campTable == null || FindTable(m) != campTable) return false;
+            foreach (var a in m.Agents)
+                if (a != null && a.IsActive() && a.Team != null && a.Team.IsValid &&
+                    a.Team.IsPlayerEnemy) return false;
+            return true;
+        }
+
         private void TrySpawn(Mission m)
         {
             string reason = Service.Check(out Hero hero, out MobileParty host);
             if (reason != null) { Block(reason); return; }
             Journal.Write("SERVICE_OK id=" + hero.StringId);
-
-            int others = 0;
+            // Only a positively identified F10 camp can receive a group. Keep
+            // the old single-guest fallback for empty, manually confirmed scenes.
+            bool fullCamp = mapTalkAtEntry && mapF10 && friendlyAtEntry && m.IsFriendlyMission &&
+                campTable != null && FindTable(m) == campTable;
+            Agent existing = null;
             foreach (Agent a in m.AllAgents)
             {
                 if (a == null || a == m.MainAgent) continue;
-                if (Safety.HasHero(a, hero)) { Block("Ver Gris est déjà dans la scène"); return; }
+                if (Safety.HasHero(a, hero))
+                {
+                    if (!fullCamp || !a.IsActive() || existing != null || a.Character != hero.CharacterObject)
+                    { Block("Ver Gris est déjà dans la scène"); return; }
+                    existing = a;
+                }
                 if (!a.IsActive()) continue;
-                if (a.IsHuman) others++;
-                if (a.Team != null && a.Team.IsValid && a.Team.IsPlayerEnemy) { Block("présence ennemie"); return; }
+                if (a.Team != null && a.Team.IsValid && a.Team.IsPlayerEnemy)
+                { Block("présence ennemie"); return; }
+                if (!a.IsHuman) continue;
+                if (!fullCamp || a.Team == null || !a.Team.IsValid)
+                { Block("camp ou équipe non confirmés"); return; }
             }
-            if (others != 0) { Block("ce test exige un camp vide"); return; }
             reason = AiObserver.Ready();
             if (reason != null) { Block(reason); return; }
-            var p = m.MainAgent;
-            if (!Safety.Placement(m, p, out Vec3 location, out Vec2 direction))
+            Vec3 location = default;
+            Vec2 direction = default;
+            if (existing == null && (!CampRoster.Room(m) ||
+                !Safety.Placement(m,m.MainAgent,out location,out direction)))
             {
                 Block("aucune place sûre, voir RoTCampPilot.log");
                 return;
             }
-            var origin = new CampOrigin(hero.CharacterObject);
-            var build = new AgentBuildData(hero.CharacterObject)
-                .TroopOrigin(origin).Team(p.Team ?? m.PlayerTeam).Controller(AgentControllerType.AI)
-                .ClothingColor1(origin.FactionColor).ClothingColor2(origin.FactionColor2)
-                .NoHorses(true).NoWeapons(true).CivilianEquipment(false).SpawnsIntoOwnFormation(false)
-                .InitialPosition(location).InitialDirection(direction);
-            // Do not retry after calling the engine, even if an event handler fails halfway.
+
             attempted = true;
             observation = AiObserver.Start();
-            Journal.Write("SPAWN_BEGIN id=" + hero.StringId + " party=" + host.StringId);
-            var aGuest = m.SpawnAgent(build);
-            if (aGuest == null) { Block("création refusée par le jeu"); return; }
-            aGuest.SetMortalityState(Agent.MortalityState.Invulnerable);
-            if (!Safety.HasHero(aGuest, hero) || aGuest.Origin != origin || !aGuest.IsActive() ||
-                aGuest.CurrentMortalityState != Agent.MortalityState.Invulnerable)
+            if (existing == null)
             {
-                Block("agent non conforme, quitte le camp sans sauvegarder");
-                return;
+                Journal.Write("SPAWN_BEGIN id=" + hero.StringId + " party=" + host.StringId);
+                var leader = CampGuest.Spawn(m,hero.CharacterObject,null,0,location,direction);
+                guest = leader.Agent;
+                navigation = leader.Navigation;
+                Journal.Message(navigation != null ? "Ver Gris est là." :
+                    "Ver Gris est là. Déplacements indisponibles, voir RoTCampPilot.log.");
             }
-            guest = aGuest;
-            guest.SetWatchState(Agent.WatchState.Patrolling);
-            Journal.Write("SPAWN_OK id=" + hero.StringId + " index=" + guest.Index + " invulnerable=" +
-                (guest.CurrentMortalityState == Agent.MortalityState.Invulnerable));
-            navigation = CampNavigation.Prepare(guest);
-            Journal.Message(navigation != null ? "Ver Gris est là." :
-                "Ver Gris est là. Déplacements indisponibles, voir RoTCampPilot.log.");
+            else
+            {
+                // A native guest belongs to AI Influence. Do not change their
+                // controller, protection, components, destination or equipment.
+                guest = existing;
+                Journal.Write("CAMP_EXISTING commandant index=" + guest.Index);
+            }
+            if (!fullCamp) return;
+            try { company = new CampCompany(m,host,campTable); }
+            catch (Exception ex) { Journal.Error("CAMP_plan",ex); }
         }
 
         private void Speak(Mission m)
@@ -388,6 +411,9 @@ namespace RoTCampPilot
             AiObserver.Stop(observation);
             if (scanned) Journal.Write($"FIN tentative={attempted} dialogue={observation?.Found == true}");
             if (attempted) SubModule.CheckReturn = true;
+            company?.Stop("sortie");
+            company = null;
+            campTable = null;
             navigation = null;
             guest = null;
             observation = null;

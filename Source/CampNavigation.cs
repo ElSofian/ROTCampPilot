@@ -2,6 +2,7 @@ using System;
 using SandBox;
 using SandBox.Missions.AgentBehaviors;
 using TaleWorlds.Core;
+using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
@@ -62,7 +63,7 @@ namespace RoTCampPilot
                 if (addDaily) nav.AddBehaviorGroup<DailyBehaviorGroup>();
                 if (nav.GetBehaviorGroup<DailyBehaviorGroup>() == null)
                     throw new InvalidOperationException("Groupe de comportements absent");
-                Journal.Write($"NAV_READY component={Status(addComponent)} navigator={Status(addNavigator)} daily={Status(addDaily)}");
+                Journal.Write($"NAV_READY component={Status(addComponent)} navigator={Status(addNavigator)} daily={Status(addDaily)} index={agent.Index}");
                 return new CampNavigation(agent);
             }
             catch (Exception ex)
@@ -70,6 +71,68 @@ namespace RoTCampPilot
                 // Preserve the single, protected guest and the dialogue path.
                 Journal.Error("NAV_" + step, ex);
                 return null;
+            }
+        }
+
+        // Never displace an existing social interaction or an order. Only
+        // regulars that we spawned use these methods, never a campaign hero.
+        private string Reason(out AgentNavigator ready)
+        {
+            ready = null;
+            if (!guest.IsActive() || guest.Controller != AgentControllerType.AI) return "inactive";
+            if (guest.IsUsingGameObject || guest.IsPaused || guest.IsInWater() || guest.IsSitting()) return "occupied";
+            if (guest.IsAlarmed() || guest.IsRetreating() || guest.Formation != null) return "formation";
+            if (!guest.CanBeAssignedForScriptedMovement()) return "engine";
+            const Agent.AIScriptedFrameFlags passive =
+                Agent.AIScriptedFrameFlags.DoNotRun | Agent.AIScriptedFrameFlags.NoAttack;
+            var flags = guest.GetScriptedFlags();
+            if ((flags & ~passive) != Agent.AIScriptedFrameFlags.None) return "script_" + flags;
+            var nav = guest.GetComponent<CampaignAgentComponent>()?.AgentNavigator;
+            if (nav == null || nav.OwnerAgent != guest) return "navigator";
+            if (nav.TargetUsableMachine != null || nav.TargetEntity != null) return "object";
+            var target = nav.TargetPosition;
+            if (target.IsValid && (Math.Abs(target.AsVec2.x) > .01f || Math.Abs(target.AsVec2.y) > .01f) &&
+                !nav.IsTargetReached()) return "destination";
+            var group = nav.GetActiveBehaviorGroup();
+            if (group != null && (!(group is DailyBehaviorGroup) || nav.GetActiveBehavior() != null))
+                return group.GetType().Name;
+            ready = nav;
+            return null;
+        }
+
+        private bool failed;
+        internal string Readiness(out AgentNavigator nav)
+        {
+            nav = null;
+            if (failed) return "error";
+            try { return Reason(out nav); }
+            catch (Exception ex)
+            {
+                failed = true;
+                Journal.Error("NAV_state index=" + guest.Index, ex);
+                return "error";
+            }
+        }
+
+        internal bool Available => Readiness(out _) == null;
+        internal bool Walk(Mission mission, Vec3 point, Vec2 face)
+        {
+            if (Readiness(out var nav) != null || !face.IsValid) return false;
+            var target = new WorldPosition(mission.Scene, point);
+            if (target.GetNavMesh() == UIntPtr.Zero) return false;
+            const Agent.AIScriptedFrameFlags flags = Agent.AIScriptedFrameFlags.GoToPosition |
+                Agent.AIScriptedFrameFlags.DoNotRun | Agent.AIScriptedFrameFlags.NoAttack |
+                Agent.AIScriptedFrameFlags.ConsiderRotation;
+            try
+            {
+                nav.SetTargetFrame(target, face.RotationInRadians, .45f, .65f, flags, false);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                failed = true;
+                Journal.Error("NAV_walk index=" + guest.Index, ex);
+                return false;
             }
         }
 
@@ -92,7 +155,7 @@ namespace RoTCampPilot
                 if (!social && nav.GetActiveBehaviorGroup()?.GetType().Name == "SocialBehaviorGroup")
                 {
                     social = true;
-                    Journal.Write("NAV_SOCIAL groupe social actif");
+                    Journal.Write("NAV_SOCIAL groupe social actif index=" + guest.Index);
                 }
                 if (!moved)
                 {
@@ -101,7 +164,7 @@ namespace RoTCampPilot
                     if (x*x + y*y >= 1f)
                     {
                         moved = true;
-                        Journal.Write("NAV_MOVED déplacement horizontal d’au moins un mètre");
+                        Journal.Write("NAV_MOVED déplacement horizontal d’au moins un mètre index=" + guest.Index);
                     }
                 }
                 done = moved && social;

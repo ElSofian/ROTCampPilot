@@ -107,6 +107,21 @@ namespace RoTCampPilot
             api = null;
         }
 
+        // Scene-only identities are valid for this mission, never across visits.
+        // A single accepted invitation can lead to multiple AI-generated lines.
+        internal static bool StartTalk(int first, int second, string purpose)
+        {
+            if (first < 0 || second < 0 || first == second || string.IsNullOrEmpty(purpose)) return false;
+            var scene = api.GetNestedType("Scene", BindingFlags.Public);
+            var method = scene?.GetMethod("StartNpcTalk", PublicStatic, null,
+                new[] { typeof(string), typeof(string), typeof(string), typeof(string) }, null);
+            if (method == null || method.ReturnType != typeof(bool))
+                throw new MissingMethodException("Scene.StartNpcTalk");
+            return (bool)method.Invoke(null, new object[] { "RoTCampPilot",
+                "scene_agent_" + first.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "scene_agent_" + second.ToString(System.Globalization.CultureInfo.InvariantCulture), purpose });
+        }
+
         // Only on a separate, explicit key press. May generate one normal AI reply.
         internal static bool Approach()
         {

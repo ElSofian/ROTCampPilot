@@ -50,9 +50,9 @@ partial class Run {
     Start("Battle",true,()=>{m.IsFieldBattle=true;m.IsFriendlyMission=true;});m.MissionObjects.Add(Table());
     Tick(30);Key(InputKey.F8);Check(m.Spawns==0,"table ou terrain de combat ne suffisent jamais");
     Talk();m.MissionObjects.Add(Table());m.Agents.Add(new Agent{Character=s.EnlistedHero.CharacterObject});
-    Tick(30);Check(m.Spawns==0,"camp avec Ver Gris déjà présent");
+    Tick(30);Check(m.Spawns==0,"camp avec commandant sans équipe confirmée");
     Talk();m.MissionObjects.Add(Table());m.Agents.Add(new Agent{Character=new CharacterObject()});
-    Tick(30);Check(m.Spawns==0,"camp avec autre humain");
+    Tick(30);Check(m.Spawns==0,"camp avec autre humain sans équipe confirmée");
     Talk();m.Scene.BadLocal=true;Tick(35);Key(InputKey.F8);
     Check(m.Spawns==1&&m.Scene.High>=5,"sol vérifié depuis le haut si mesure locale non finie");
     Talk();m.Scene.Elevation=p=>.20f*p.y;Tick(35);Key(InputKey.F8);Check(m.Spawns==1,"pente régulière modérée");

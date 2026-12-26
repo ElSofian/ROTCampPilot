@@ -1,69 +1,75 @@
-RoT Camp Pilot 0.2.1 • Le soir avec Ver Gris
+RoT Camp Pilot 0.3.0 • Une soirée avec la troupe
 Bannerlord 1.5.7.125802 · RoT 8.2 · AI Influence 8.1.0, API 9
 
-Premier essai
-1. Ferme Bannerlord et le lanceur. Garde une copie de ta sauvegarde et de
-   Modules\AIInfluence\save_data. AI Influence peut écrire ses propres fichiers
-   même si tu quittes ensuite la partie sans sauvegarder.
-2. Si tu as Git pour Windows, garde Maj-RoTCampPilot.cmd sur le Bureau.
-   Lance-le depuis le Bureau pour installer ou mettre à jour le module.
-   Il archive l’ancienne installation manuelle dans RoTCampPilot-Archives.
-   Le bon chemin est Modules\RoTCampPilot\SubModule.xml. Active une seule
-   version du pilote après SandBox, ROT-Core et AIInfluence.
-3. Charge une copie de ta partie où tu sers Ver Gris. Tu peux rester dans
-   l’armée. Laisse venir le soir sur terre, loin d’une ville, d’un siège
-   et d’un combat. Le jeu doit considérer que la nuit a commencé.
-4. Dans le menu d’enrôlement de RoT, choisis « Entrer au camp (puis F10) ».
-   Une fois la carte en pause, appuie sur F10 et confirme le camp dès que
-   le jeu te le propose. Garde F10 comme touche du camp dans AI Influence.
-   Si tu changes d’avis, reprends simplement le temps sur la carte.
-5. Une fois que tu peux bouger, attends environ cinq secondes. Si la scène
-   est reconnue grâce à la table et que tu es le seul humain, le pilote
-   tente de faire apparaître Ver Gris près de toi. S’il manque toujours,
-   vérifie que tu es bien seul au camp et fais Ctrl + F8 une fois.
-6. Pour tester la navigation, laisse Ver Gris à quelques mètres, rends-toi
-   à la table et sélectionne-le. Observe s’il vient de lui-même. Tu peux
-   toujours lui parler directement. N’utilise pas Ctrl + F7 pour cet essai.
-7. Vérifie ton retour au service de Ver Gris
-   après avoir quitté le camp et repris le temps. Pour ce premier essai,
-   évite le combat, le duel, les transferts et les ordres dans le camp.
+Installation
 
-Fonctionnement
-Tu peux ignorer l’option chaque nuit. Le pilote laisse alors le temps
-s’écouler. Le choix du soir est disponible pendant la marche sur terre
-en service auprès de Ver Gris. Une blessure, la captivité, une rencontre,
-un dialogue, une traversée ou un combat peuvent empêcher son utilisation.
-Une bataille préalable ne fait partie d’aucune condition du pilote.
+Ferme Bannerlord et le lanceur. Garde une copie de ta sauvegarde et de
+Modules\AIInfluence\save_data. AI Influence peut écrire ses propres fichiers
+même si tu quittes ensuite la partie sans sauvegarder.
 
-Le bouton ferme le menu d’attente de RoT et rend la main sur la carte en
-pause. Le déclenchement de la scène reste celui d’AI Influence avec F10.
-L’accès du soir, l’apparition et le dialogue ont fonctionné en 0.2.0.
-Tu peux aussi utiliser F10 depuis la carte libre quand il fonctionne déjà.
+Avec Git pour Windows, garde Maj-RoTCampPilot.cmd sur le Bureau. Lance-le
+pour installer ou mettre à jour le module. La première migration conserve
+le dossier manuel dans RoTCampPilot-Archives, à côté de Modules.
+Le bon chemin est Modules\RoTCampPilot\SubModule.xml. Active une seule
+version du pilote après SandBox, ROT-Core et AIInfluence.
 
-Le pilote ne quitte pas ton service et ne déplace personne entre les groupes.
-Ver Gris est un agent temporaire, désarmé et protégé. Le pilote ne convoque
-pas encore les soldats de sa troupe. Aucune demande automatique de dialogue.
-Ctrl + F7 reste facultatif et peut déclencher une réponse IA payée sur ton
-quota. Le test du placement ne nécessite pas cette touche.
+Le soir en service
 
-Si ça bloque
-Dans l’Explorateur Windows, ouvre %TEMP%\RoTCampPilot.log.
-Le journal est cumulatif. Le dernier bloc commençant par « RoTCampPilot 0.2.1 »
-suffit. Les lignes SOIR suivent le menu et l’état de la carte. F10 carte
-signale la touche. SCENE et CAMP_TABLE renseignent sur la scène reconnue.
-SOL et POSITION détaillent l’emplacement. SPAWN_BEGIN marque l’appel au jeu.
-SPAWN_OK indique qu’un agent a été créé et vérifié.
-NAV_READY liste les composants ajoutés (added) ou réutilisés (existing).
-NAV_SOCIAL signale le groupe social actif. NAV_MOVED signale un déplacement
-d’au moins un mètre depuis l’apparition. Ces deux traces sont indépendantes.
-NAV_SKIP, NAV_LOST et ERROR NAV_ indiquent où la navigation a été interrompue.
-IDENTITE_OK signale une réplique du héros détectée par le pilote.
-RETOUR vérifie l’enrôlement.
-Le pilote ne copie pas tes dialogues. Un échec après SPAWN_BEGIN empêche
-une seconde création dans la même scène.
+Enrôlé auprès de Ver Gris, laisse venir la nuit sur terre, loin d’une ville,
+d’un siège ou d’un combat. Dans le menu d’enrôlement, choisis « Entrer au
+camp (puis F10) ». Une fois la carte en pause, appuie sur F10 et confirme.
+Tu peux aussi passer la nuit en marche. Aucune bataille préalable requise.
 
-La marche vers la table doit encore être validée en jeu. Pour revenir
-à l’ancienne installation manuelle, ferme Bannerlord et le lanceur.
-Déplace le dossier du pilote hors de Modules. Si une archive avant-git-*
-existe dans RoTCampPilot-Archives, recopie-la dans Modules sous le nom
-RoTCampPilot. Conserve une seule copie dans Modules.
+Le groupe s’installe en quelques secondes. Il comprend Ver Gris, jusqu’à
+huit soldats et deux autres héros de sa troupe selon les effectifs valides,
+les personnes déjà présentes et le terrain. Le pilote laisse les occupants
+existants sous le contrôle du jeu. Il ne fait venir personne d’une autre
+armée. Les soldats n’ont pas encore d’identité persistante entre deux visites.
+
+Profiter de la halte
+
+• Va parler librement aux gens du camp. Pour réunir Ver Gris et les autres
+  héros admissibles, utilise la table d’AI Influence.
+• Une fois les soldats installés, Ctrl + F8 ouvre les interactions.
+  Fais signe à deux soldats disponibles. Laisse-leur le temps de venir.
+  Tu peux ensuite les laisser repartir depuis le même menu. Le pilote
+  ne demande aucune génération IA pour les déplacements.
+• Pour écouter un échange entre camarades, approche de deux soldats et
+  sélectionne « Discussion entre deux soldats » dans ce menu. Le pilote
+  transmet au plus une demande par visite. AI Influence peut produire
+  plusieurs répliques sur ton quota ou refuser la demande.
+• Ctrl + F7 reste un ancien raccourci facultatif pour demander une approche
+  de Ver Gris à moins de six mètres avant sa première réponse détectée.
+  Il peut consommer du quota. AI Influence garde ses propres initiatives.
+• Pour repartir, sors du camp et relance le temps sur la carte. Vérifie que
+  tu sers toujours le même commandant. Évite les combats, duels ou transferts
+  dans ce prototype. Le déplacement et la discussion restent à valider en jeu.
+
+Si le camp est vide
+
+Si le pilote n’a pas détecté la table et que tu es seul dans le camp F10,
+Ctrl + F8 permet de confirmer manuellement la venue de Ver Gris seul.
+Le groupe complet exige une table active et une mission amicale confirmée.
+Si peu de soldats viennent, éloigne-toi un peu des obstacles et garde la
+voie libre. Les personnages assis ou occupés ne sont pas dérangés.
+
+Diagnostic
+
+Dans l’Explorateur Windows, ouvre %TEMP%\RoTCampPilot.log. Le dernier bloc
+commençant par « RoTCampPilot 0.3.0 » suffit. Les lignes SOIR suivent le menu,
+SCENE et CAMP_TABLE la scène et la table. SPAWN_OK confirme chaque création.
+CAMP_EXISTING signale que le commandant était déjà présent.
+CAMP_PLAN, CAMP_SKIP et CAMP_READY décrivent les places et les arrivées.
+NAV_READY liste les composants ajoutés ou réutilisés pour un visiteur.
+NAV_SOCIAL signale le contrôle social et NAV_MOVED un déplacement d’au moins
+un mètre. Ces traces ne prouvent pas que le visiteur a atteint la table.
+CAMP_STATUS indique la disponibilité des soldats. WALK_BEGIN et WALK_END
+distinguent le départ demandé d’une arrivée observée. CAMP_TALK signale
+l’acceptation ou le refus d’une discussion, NPC_SPOKE une réplique observée.
+RETOUR contrôle l’enrôlement. Le pilote ne copie pas le texte des dialogues.
+
+Retour à une installation manuelle
+
+Ferme le jeu et le lanceur. Déplace le dossier du pilote hors de Modules.
+Si une archive avant-git-* existe dans RoTCampPilot-Archives, recopie-la
+dans Modules sous le nom RoTCampPilot. Conserve une seule copie dans Modules.
