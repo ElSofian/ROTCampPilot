@@ -1,4 +1,4 @@
-RoT Camp Pilot 0.3.0 • Notes techniques
+RoT Camp Pilot 0.3.1 • Notes techniques
 
 Compilation
 Bibliothèque RoTCampPilot, C# 9, .NET Framework 4.7.2, AnyCPU.
@@ -7,6 +7,8 @@ de version. Références Bannerlord 1.5.7.125802, préfixe TaleWorlds.
 Core, CampaignSystem, MountAndBlade, Library, InputSystem, Engine,
 ObjectSystem, DotNet, Localization et SaveSystem. La 0.2.1 utilise aussi
 SandBox.dll, fourni avec le jeu. Ne pas redistribuer ces références.
+Dans SubModule.xml, le lanceur attend l’identifiant exact « Sandbox ».
+La version 0.3.1 corrige la casse de cet identifiant et ajoute un test.
 Le pilote contrôle les identifiants de compilation de ROT et CampaignSystem
 dans Entry.cs. PublicApi.cs utilise le contrat public AIInfluence.Modding
 chargé par le jeu, version 9. Aucun patch Harmony et aucun appel privé

@@ -1,6 +1,8 @@
 using System;
+using System.IO;
 using System.Reflection;
 using System.Linq;
+using System.Xml.Linq;
 using System.Collections.Generic;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.Core;
@@ -67,7 +69,22 @@ partial class Run
     {
         Start(name,key,change);Tick();Key(InputKey.F8);Check(m.Spawns==0,title);
     }
+    static void CheckManifest()
+    {
+        var module = XElement.Load(Path.Combine(AppContext.BaseDirectory, "SubModule.xml"));
+        var ids = module.Element("DependedModules").Elements("DependedModule")
+            .Select(node => (string)node.Attribute("Id")).ToArray();
+        // Launcher IDs are case-sensitive. SandBox.dll declares the module ID "Sandbox".
+        var expected = new HashSet<string>(StringComparer.Ordinal)
+            { "Native", "Sandbox", "ROT-Core", "AIInfluence" };
+        Check(ids.Length == expected.Count && expected.SetEquals(ids),
+            "identifiants de dépendances du lanceur (casse exacte) : " + string.Join(", ", ids));
+        var version = typeof(SubModule).Assembly.GetName().Version;
+        Check((string)module.Element("Version").Attribute("value") == "v" + version.ToString(3),
+            "version du manifeste et du code synchronisée");
+    }
     static void Main(){
+        CheckManifest();
         Check(Service.Matches(new Guid("e298813d-c1ac-430a-8033-1d31e8054dc8"),new Guid("aa6e6095-4606-4c71-a5a8-2f29566591af")),"builds vérifiés");
         Check(!Service.Matches(Guid.Empty,new Guid(Service.CampaignBuild)) && !Service.Matches(new Guid(Service.RotBuild),Guid.Empty),"builds différents");
         Check(!Safety.CampName(Safety.NameKey("CampaignMap")),"campaign ne suffit pas");

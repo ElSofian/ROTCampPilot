@@ -8,6 +8,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../SubModule.xml" Link="SubModule.xml" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
     <Compile Include="../Source/*.cs" />
     <ProjectReference Include="ApiStub/ApiStub.csproj" />

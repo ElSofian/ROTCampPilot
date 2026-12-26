@@ -2,7 +2,7 @@
 
 Un soir sur la route, pendant le service de Ver Gris, le menu d’enrôlement de Realm of Thrones propose de visiter le camp d’AI Influence. Tu peux aussi laisser passer la nuit. Le pilote ne déclenche aucun dialogue automatiquement.
 
-**Version 0.3.0** · Bannerlord 1.5.7.125802 · Realm of Thrones 8.2 · AI Influence 8.1.0 (API 9) · Windows
+**Version 0.3.1** · Bannerlord 1.5.7.125802 · Realm of Thrones 8.2 · AI Influence 8.1.0 (API 9) · Windows
 
 ## Une soirée avec la troupe
 
@@ -20,6 +20,8 @@ La mise en place et les trajets n’envoient aucune demande de dialogue par le p
 **Validation** · L’entrée du soir, l’apparition de Ver Gris et la continuité de son dialogue ont été observées en 0.2.0. La 0.3.0 inclut le correctif de navigation de la 0.2.1. La marche réelle jusqu’à la table, la scène de groupe et la prise de parole des soldats restent à confirmer en jeu.
 
 ## Installer ou mettre à jour
+
+**Case grisée en 0.3.0** · La 0.3.1 corrige l’identifiant de la dépendance `Sandbox`. Ferme le lanceur et relance le même `Maj-RoTCampPilot.cmd` pour récupérer le correctif. Le fonctionnement du camp reste inchangé.
 
 Ferme Bannerlord et le lanceur. Garde une copie de ta sauvegarde et des données de campagne d’AI Influence. Le module est déjà compilé dans ce dépôt.
 
@@ -41,7 +43,7 @@ git -C RoTCampPilot pull --ff-only
 
 ## Entrer au camp
 
-1. Dans le lanceur, active une seule copie de RoTCampPilot après SandBox, ROT-Core et AIInfluence.
+1. Dans le lanceur, active une seule copie de RoTCampPilot après Sandbox, ROT-Core et AIInfluence.
 2. Enrôlé auprès de Ver Gris, attends la nuit sur terre, loin des villes, des sièges et des combats.
 3. Choisis **Entrer au camp (puis F10)**. Une fois la carte en pause, utilise **F10** et confirme.
 4. Laisse quelques secondes au groupe pour s’installer. La troupe a besoin d’une table active dans le camp F10. Si la détection échoue et que tu es seul dans le camp, **Ctrl + F8** sert de secours pour Ver Gris seul.

@@ -1,4 +1,4 @@
-RoT Camp Pilot 0.3.0 • Une soirée avec la troupe
+RoT Camp Pilot 0.3.1 • Une soirée avec la troupe
 Bannerlord 1.5.7.125802 · RoT 8.2 · AI Influence 8.1.0, API 9
 
 Installation
@@ -11,7 +11,7 @@ Avec Git pour Windows, garde Maj-RoTCampPilot.cmd sur le Bureau. Lance-le
 pour installer ou mettre à jour le module. La première migration conserve
 le dossier manuel dans RoTCampPilot-Archives, à côté de Modules.
 Le bon chemin est Modules\RoTCampPilot\SubModule.xml. Active une seule
-version du pilote après SandBox, ROT-Core et AIInfluence.
+version du pilote après Sandbox, ROT-Core et AIInfluence.
 
 Le soir en service
 
@@ -56,7 +56,7 @@ voie libre. Les personnages assis ou occupés ne sont pas dérangés.
 Diagnostic
 
 Dans l’Explorateur Windows, ouvre %TEMP%\RoTCampPilot.log. Le dernier bloc
-commençant par « RoTCampPilot 0.3.0 » suffit. Les lignes SOIR suivent le menu,
+commençant par « RoTCampPilot 0.3.1 » suffit. Les lignes SOIR suivent le menu,
 SCENE et CAMP_TABLE la scène et la table. SPAWN_OK confirme chaque création.
 CAMP_EXISTING signale que le commandant était déjà présent.
 CAMP_PLAN, CAMP_SKIP et CAMP_READY décrivent les places et les arrivées.
