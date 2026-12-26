@@ -9,8 +9,8 @@ using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
-[assembly: AssemblyVersion("0.3.1.0")]
-[assembly: AssemblyFileVersion("0.3.1.0")]
+[assembly: AssemblyVersion("0.3.2.0")]
+[assembly: AssemblyFileVersion("0.3.2.0")]
 
 namespace RoTCampPilot
 {
@@ -122,6 +122,7 @@ namespace RoTCampPilot
         protected override void OnGameStart(Game game, IGameStarter starter)
         {
             base.OnGameStart(game, starter);
+            CampLife.ResetAmbience();
             nights = null;
             failed = false;
             if (!(starter is CampaignGameStarter campaign) || GameNetwork.IsMultiplayer) return;
@@ -139,7 +140,7 @@ namespace RoTCampPilot
         protected override void OnSubModuleLoad()
         {
             base.OnSubModuleLoad();
-            Journal.Write("---- RoTCampPilot 0.3.1 | Bannerlord 1.5.7 | API 9 ----");
+            Journal.Write("---- RoTCampPilot 0.3.2 | Bannerlord 1.5.7 | API 9 ----");
         }
 
         protected override void OnApplicationTick(float dt)
@@ -197,6 +198,7 @@ namespace RoTCampPilot
             nights?.Cancel();
             nights = null;
             AiObserver.Clear();
+            CampLife.ResetAmbience();
         }
         public override void OnGameEnd(Game game)
         {

@@ -45,6 +45,11 @@ namespace RoTCampPilot
                 a.CurrentMortalityState != Agent.MortalityState.Invulnerable)
                 throw new InvalidOperationException("Agent non conforme, quitte le camp sans sauvegarder");
             a.SetWatchState(Agent.WatchState.Patrolling);
+            if (!troop.IsHero)
+            {
+                try { a.SetAgentIdleAnimationStatus(true); }
+                catch (Exception ex) { Journal.Error("CAMP_idle",ex); }
+            }
             Journal.Write($"SPAWN_OK id={troop.HeroObject?.StringId ?? troop.StringId} index={a.Index} invulnerable=True");
             return new CampGuest(a, troop, location, direction);
         }
@@ -62,7 +67,7 @@ namespace RoTCampPilot
         private readonly List<CharacterObject> roster;
         private readonly List<CampGuest> guests = new List<CampGuest>();
         private readonly CampLife life;
-        private int index, attempt, soldiers, heroes;
+        private int index, attempt, soldiers, heroes, soldierPost;
         private bool posted, stopped;
         private float untilStep, clock;
 
@@ -89,10 +94,12 @@ namespace RoTCampPilot
                 return;
             }
             // One bounded terrain probe per pass. Failure skips just this slot.
-            if (!layout.Post(index,attempt++,out Vec3 point,out Vec2 facing))
+            int post = troop.IsHero ? CampRoster.SoldierLimit + heroes : soldierPost;
+            if (!layout.Post(post,attempt++,out Vec3 point,out Vec2 facing))
             {
                 if (attempt < 6) return;
                 Journal.Write("CAMP_SKIP terrain slot=" + index);
+                if (!troop.IsHero) soldierPost++;
                 index++;
                 attempt = 0;
                 return;
@@ -105,7 +112,7 @@ namespace RoTCampPilot
             var person = CampGuest.Spawn(mission,troop,colors,rank,point,facing);
             guests.Add(person);
             if (troop.IsHero) heroes++;
-            else soldiers++;
+            else { soldiers++; soldierPost++; }
         }
 
         internal void Tick(float dt, bool menu, Func<bool> safe)
@@ -127,6 +134,7 @@ namespace RoTCampPilot
                 if (InformationManager.IsAnyInquiryActive()) return;
                 if (Campaign.Current.ConversationManager?.IsConversationInProgress == true)
                 {
+                    life.Pause();
                     life.DropRequest();
                     return;
                 }

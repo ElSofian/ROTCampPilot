@@ -115,17 +115,47 @@ namespace RoTCampPilot
         }
 
         internal bool Available => Readiness(out _) == null;
+        private AgentNavigator issuedBy;
+        private const Agent.AIScriptedFrameFlags WalkFlags = Agent.AIScriptedFrameFlags.GoToPosition |
+            Agent.AIScriptedFrameFlags.DoNotRun | Agent.AIScriptedFrameFlags.NoAttack |
+            Agent.AIScriptedFrameFlags.ConsiderRotation;
+
+        // A position reached in the scene does not guarantee that the
+        // navigator released its target. Never clear a replacement order.
+        internal void FinishWalk(Vec3 goal)
+        {
+            var nav=issuedBy;
+            issuedBy=null;
+            if (nav==null) return;
+            try
+            {
+                if (!guest.IsActive() || guest.Controller!=AgentControllerType.AI ||
+                    guest.IsUsingGameObject || guest.IsPaused || guest.IsSitting() ||
+                    guest.IsAlarmed() || guest.IsRetreating() || guest.Formation!=null ||
+                    guest.GetComponent<CampaignAgentComponent>()?.AgentNavigator!=nav ||
+                    nav.TargetUsableMachine!=null || nav.TargetEntity!=null ||
+                    nav.GetActiveBehavior()!=null ||
+                    (nav.GetActiveBehaviorGroup()!=null && !(nav.GetActiveBehaviorGroup() is DailyBehaviorGroup)) ||
+                    (guest.GetScriptedFlags() & ~WalkFlags)!=0) return;
+                var target=nav.TargetPosition;
+                if (!target.IsValid) return;
+                var p=target.AsVec2;
+                float x=p.x-goal.x,y=p.y-goal.y;
+                if (!p.IsValid || x*x+y*y>.04f) return;
+                nav.ClearTarget();
+            }
+            catch(Exception e) { Journal.Error("NAV_finish",e); }
+        }
+
         internal bool Walk(Mission mission, Vec3 point, Vec2 face)
         {
             if (Readiness(out var nav) != null || !face.IsValid) return false;
             var target = new WorldPosition(mission.Scene, point);
             if (target.GetNavMesh() == UIntPtr.Zero) return false;
-            const Agent.AIScriptedFrameFlags flags = Agent.AIScriptedFrameFlags.GoToPosition |
-                Agent.AIScriptedFrameFlags.DoNotRun | Agent.AIScriptedFrameFlags.NoAttack |
-                Agent.AIScriptedFrameFlags.ConsiderRotation;
             try
             {
-                nav.SetTargetFrame(target, face.RotationInRadians, .45f, .65f, flags, false);
+                nav.SetTargetFrame(target, face.RotationInRadians, .45f, .65f, WalkFlags, false);
+                issuedBy=nav;
                 return true;
             }
             catch (Exception ex)

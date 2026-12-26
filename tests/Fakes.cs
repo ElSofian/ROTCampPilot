@@ -139,7 +139,7 @@ namespace TaleWorlds.MountAndBlade {
  public class MissionState{ public static MissionState Current; public string MissionName; public Mission CurrentMission;}
  public class Team {public bool IsValid=true,IsPlayerEnemy;}
  public class AgentComponent {}
- public class Agent {
+ public partial class Agent {
   [Flags] public enum AIScriptedFrameFlags { None=0,GoToPosition=1,NoAttack=2,ConsiderRotation=4,DoNotRun=16,InConversation=256 }
   public AIScriptedFrameFlags Flags;
   public AIScriptedFrameFlags GetScriptedFlags()=>Flags;
@@ -165,7 +165,7 @@ namespace TaleWorlds.MountAndBlade {
   public MortalityState CurrentMortalityState;
   public bool IsActive()=>Active;
   public bool IsInWater()=>false;
-  public void SetLookAgent(Agent p){}
+
   public void SetWatchState(WatchState w){}
   public void SetMortalityState(MortalityState m){CurrentMortalityState=m;}
  }
@@ -178,7 +178,7 @@ namespace TaleWorlds.MountAndBlade {
   public AgentBuildData ClothingColor1(uint x)=>this;public AgentBuildData ClothingColor2(uint x)=>this;
   public AgentBuildData NoHorses(bool b){noHorse=b;return this;}public AgentBuildData NoWeapons(bool b){noWeapons=b;return this;}
   public AgentBuildData CivilianEquipment(bool b)=>this; public AgentBuildData SpawnsIntoOwnFormation(bool b)=>this;
-  public AgentBuildData InitialPosition(Vec3 p){A.Position=p;return this;}public AgentBuildData InitialDirection(Vec2 p)=>this;
+  public AgentBuildData InitialPosition(Vec3 p){A.Position=p;return this;}public AgentBuildData InitialDirection(Vec2 p){ A.LookDirection=new Vec3(p.x,p.y,0);return this; }
  }
  public class MissionObject {public bool IsDisabled;public WeakGameEntity GameEntity;}
  public class Mission {

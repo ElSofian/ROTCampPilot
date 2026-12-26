@@ -36,7 +36,7 @@ namespace SandBox
         }
     }
 
-    public class AgentNavigator
+    public partial class AgentNavigator
     {
         public readonly Agent OwnerAgent;
         public AgentNavigator(Agent owner) { OwnerAgent = owner; }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -13,12 +14,15 @@ namespace RoTCampPilot
         private readonly Vec2 forward;
         private readonly bool hasTablePosition;
         private readonly float mirror;
+        private readonly List<Vec3> benches = new List<Vec3>();
+        private readonly int variation;
         private static readonly float[] Bearings = { -1.48f, 1.48f, -.72f, .72f, 0f };
 
         internal CampLayout(Mission mission, MissionObject marker, int day)
         {
             this.mission = mission;
             entry = mission.MainAgent.Position;
+            variation = day % 7;
             mirror = day % 2 == 0 ? 1f : -1f;
             Vec2 axis = mission.MainAgent.LookDirection.AsVec2;
             try
@@ -52,14 +56,29 @@ namespace RoTCampPilot
             new Vec3(p.x+dir.x*along-dir.y*side, p.y+dir.y*along+dir.x*side, p.z);
 
         internal bool Inside(Vec3 p) => Safety.Good(p) && (Safety.Planar2(entry,p) <= 14*14 ||
-            (hasTablePosition && Safety.Planar2(table,p) <= 11*11));
+            (hasTablePosition && Safety.Planar2(table,p) <= 11*11) || NearBench(p,4f));
+
+        internal bool BenchArea(Vec3 p) => Safety.Good(p) && Math.Abs(p.z-entry.z)<5f &&
+            Safety.Planar2(entry,p)<22f*22f && (!hasTablePosition || Safety.Planar2(table,p)>3.6f*3.6f);
+
+        internal void MarkBench(Vec3 center)
+        {
+            if (!NearBench(center,1.25f)) benches.Add(center);
+        }
+
+        private bool NearBench(Vec3 p,float radius)
+        {
+            foreach (var b in benches)
+                if (Safety.Planar2(b,p) < radius*radius) return true;
+            return false;
+        }
 
         // Only accept a short continuous walk over one navigation island, with
         // physical clearance. The straight approach is deliberately conservative.
         private bool TryPoint(Vec3 from, Vec3 seed, Agent walker, out Vec3 point)
         {
             point = default;
-            if (!Safety.Good(from) || !Inside(seed)) return false;
+            if (!Safety.Good(from) || !Inside(seed) || NearBench(seed,2.1f)) return false;
             if (hasTablePosition && Safety.Planar2(seed,table) < 3.5f*3.5f) return false;
             var scene = mission.Scene;
             float d2 = Safety.Planar2(seed,from);
@@ -90,7 +109,7 @@ namespace RoTCampPilot
                 }
                 prev = hit;
             }
-            if (hasTablePosition && Safety.Planar2(prev,table)<3.3f*3.3f) return false;
+            if (NearBench(prev,2f) || (hasTablePosition && Safety.Planar2(prev,table)<3.3f*3.3f)) return false;
             if (scene.RayCastForClosestEntityOrTerrainFixedPhysics(
                 prev+new Vec3(0,0,.24f), prev+new Vec3(0,0,1.95f),out _,.22f)) return false;
             foreach (var a in mission.Agents)
@@ -102,13 +121,21 @@ namespace RoTCampPilot
 
         internal bool Post(int slot, int attempt, out Vec3 point, out Vec2 facing)
         {
-            // Pairs face each other at the sides of the table. Reserve the middle
-            // for the original table, benches and the people called by the player.
+            // Stand *beside* the benches. Only a native seat request may aim
+            // at a log. The other pairs leave the officers' approach free.
             int pair = slot/2;
-            float side = slot%2 == 0 ? 1.04f : -1.04f;
+            int pattern = (variation + pair*3) % 7;
+            float side = (slot%2 == 0 ? 1f : -1f) * (.93f+.03f*pattern);
             Vec2 radial;
             Vec3 center;
-            if (hasTablePosition && attempt < 2)
+            if (pair < benches.Count && pair < 2 && attempt<2)
+            {
+                var bench = benches[pair];
+                var axis = Safety.Planar2(bench,entry)>.01f ? Toward(bench,entry) : forward;
+                radial = Rotate(axis, (attempt==0 ? .65f : -.85f)*mirror);
+                center = Offset(bench,radial,2.95f);
+            }
+            else if (hasTablePosition && attempt < 2)
             {
                 radial = Rotate(forward, Bearings[pair]*mirror);
                 center = Offset(table, radial, attempt == 0 ? -6.4f : -8.7f);
@@ -119,7 +146,7 @@ namespace RoTCampPilot
                 radial = Rotate(forward, ((pair-2)*.91f + alt*.49f)*mirror);
                 center = Offset(entry,radial, (alt%2 == 0) ? 6.1f : 8.6f);
             }
-            var seed = Offset(center,radial,0,side);
+            var seed = Offset(center,radial,side*(pattern-3)*.10f,side);
             facing = Toward(seed,center);
             return TryPoint(entry,seed,null,out point);
         }
@@ -150,7 +177,14 @@ namespace RoTCampPilot
             return false;
         }
 
-        internal bool Return(Agent agent, Vec3 home, out Vec3 goal) =>
-            TryPoint(agent.Position,home,agent,out goal);
+        internal bool Return(Agent agent, Vec3 home, out Vec3 goal)
+        {
+            if (TryPoint(agent.Position,home,agent,out goal)) return true;
+            // A companion may have taken the original place since departure.
+            for (int i=0;i<4;i++)
+                if (TryPoint(agent.Position,Offset(home,Rotate(forward,i*1.57f),1.85f),
+                    agent,out goal)) return true;
+            return false;
+        }
     }
 }

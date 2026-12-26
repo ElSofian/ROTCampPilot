@@ -1,4 +1,4 @@
-RoT Camp Pilot 0.3.1 • Notes techniques
+RoT Camp Pilot 0.3.2 • Notes techniques
 
 Compilation
 Bibliothèque RoTCampPilot, C# 9, .NET Framework 4.7.2, AnyCPU.
@@ -66,19 +66,34 @@ Le plafond de 16 humains en scène limite les ajouts du pilote. Chaque place
 est revérifiée au moment de la création. CampOrigin utilise un rang local
 et les couleurs du chef pour les soldats. Les effectifs restent en campagne.
 
-CampLayout vise des places par deux près de la table, puis autour de
+CampLayout vise des places par deux près des bancs ou de la table, puis autour de
 l’entrée si le passage direct est barré. Au maximum six essais par place,
 sur plusieurs ticks. CampCompany limite les ajouts à un par passage.
-CampLife laisse un soldat disponible rendre visite à un autre groupe.
+CampLife limite les visites simultanées à deux. Chaque visite a son propre
+délai de retour. CampNavigation ne libère qu’une destination encore attribuée
+au même navigateur, sans comportement externe ni objet en cours d’usage.
+CampSeats repère les bancs dans les objets de mission et confie la place
+au navigateur. Les points des officiers sont exclus. L’arrivée et l’assise
+sont suivies séparément. La limite est de deux soldats par banc et quatre
+au total, au plus la moitié de la troupe. Un trajet échoué ne se répète
+pas sur le même soldat. Un banc sans point compatible reste disponible
+pour le jeu. Le pilote ne force personne à quitter un siège.
+CampSocial utilise le regard et le canal supérieur des soldats immobiles
+libres. Il ne lance pas de posture debout sur un personnage assis. Un
+dialogue observé suspend ces gestes. Les bribes écrites sont des messages
+locaux à moins de huit mètres et à vue, trois paires de lignes au maximum.
+L’option IA spontanée revient à son état désactivé au chargement.
+
 Les demandes du menu Ctrl + F8 sont traitées au tick après fermeture et
-revérification du contexte. Une conversation explicite passe par la méthode
+revérification du contexte. Le mode manuel ou automatique passe par la méthode
 publique Scene.StartNpcTalk de l’API 9. Les identifiants scene_agent_N
 sont construits avec l’index de scène et ne sont jamais réutilisés entre
 deux camps. L’acceptation par l’API ne prouve pas qu’une réplique a été livrée.
 
 Validation
 L’entrée nocturne, la table, le chef et son historique ont été observés
-en jeu en 0.2.0. Les contrôles hors jeu couvrent les différentes entrées,
+en jeu en 0.2.0. En 0.3.1, le chef rejoint la table et les huit soldats
+apparaissent. Les contrôles hors jeu couvrent les différentes entrées,
 la sélection et le placement de la troupe, les ordres et les refus,
 les menus, les appels IA simulés et les sorties. Les doublures simulent
 les arrivées. Le moteur, le comportement des autres mods et les vraies

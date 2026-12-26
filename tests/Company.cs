@@ -176,6 +176,7 @@ partial class Run
               "erreur de navigation d’un soldat isolée du reste du camp");
         End();
         LifeTests();
+        EveningLifeTests();
         CampaignTime.Now.ToDays=0;
         MBInformationManager.Active=null;
         InformationManager.Messages.Clear();

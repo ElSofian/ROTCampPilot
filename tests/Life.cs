@@ -46,7 +46,8 @@ partial class Run
         Check(Moves()==0,"agent occupé, hors scène, assis, en formation ou en alerte préservé");
         Company();Tick(60);
         Key(InputKey.F8);
-        Check(MBInformationManager.Active!=null && MBInformationManager.Active.Options.Count==2 &&
+        Check(MBInformationManager.Active!=null && MBInformationManager.Active.Options.Count==4 &&
+              MBInformationManager.Active.Options.Single(o=>o.Identifier.ToString()=="Talk").Title.Contains("quota IA") &&
               MBInformationManager.Active.Options.Last().Title.Contains("quota IA"),
               "menu dans le camp et coût indiqué avant la sélection");
         MBInformationManager.Choose(null);Tick(4);
@@ -100,7 +101,7 @@ partial class Run
         Company();Tick(60);Key(InputKey.F8);
         var old=MBInformationManager.Active;
         MBInformationManager.Active=null; End();
-        old.Yes(new List<InquiryElement>{old.Options.Last()});Tick(10);
+        old.Yes(new List<InquiryElement>{old.Options.Single(o=>o.Identifier.ToString()=="Talk")});Tick(10);
         Check(Api.Scene.Discussions==0,"ancien menu sans effet après sortie");
         Company();Tick(60);
         m.Scene.Wall=true;Choose("Gather");
@@ -114,7 +115,7 @@ partial class Run
             crew.Any(a=>"scene_agent_"+a.Index==Api.Scene.Second) && Api.Scene.First!=Api.Scene.Second,
             "une invitation explicite à deux soldats avec leurs identifiants de scène");
         Tick(180);Key(InputKey.F8);
-        Check(Api.Scene.Discussions==1 && MBInformationManager.Active.Options.Count==1 &&
+        Check(Api.Scene.Discussions==1 && !MBInformationManager.Active.Options.Any(o=>o.Identifier.ToString()=="Talk") &&
               !crew.Where(a=>"scene_agent_"+a.Index==Api.Scene.First || "scene_agent_"+a.Index==Api.Scene.Second)
                     .Any(a=>Nav(a).Orders!=0),"invitation unique, les deux interlocuteurs restent disponibles pour AI Influence");
         MBInformationManager.Choose(null);

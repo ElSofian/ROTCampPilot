@@ -16,10 +16,12 @@ namespace RoTCampPilot
 
         internal sealed class Evidence
         {
-            private int response;
+            private int response, lines;
+            internal int Lines => Volatile.Read(ref lines);
             internal bool Found => Volatile.Read(ref response) == 1;
             internal void Record(string id, bool hero, bool player, string place)
             {
+                Interlocked.Increment(ref lines);
                 bool exact = id == Service.Target && hero && player && place == "SceneCircle";
                 if (exact) Interlocked.Exchange(ref response, 1);
                 Journal.Write("NPC_SPOKE id=" + id + " hero=" + hero + " place=" + place +
@@ -95,6 +97,7 @@ namespace RoTCampPilot
             catch (Exception e) { Journal.Error("API publique", e); return "API non reconnue"; }
         }
 
+        internal static int SceneLines => current?.Lines ?? 0;
         internal static Evidence Start() => current = new Evidence();
         internal static void Clear() => current = null;
         internal static void Stop(Evidence ev) { if (ev == current) current = null; }
